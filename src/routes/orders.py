@@ -1,0 +1,115 @@
+
+from decimal import Decimal, InvalidOperation
+
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required, get_jwt_identity
+
+from src.extensions import db
+from src.models.user import User
+from src.models.dish import Dish
+from src.models.order import Order
+from src.models.order_item import OrderItem
+
+
+orders_bp = Blueprint("orders", __name__, url_prefix="/api/orders")
+
+
+@orders_bp.route("/", methods=["POST"])
+@jwt_required()
+def create_order():
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body is required"}), 400
+
+    items_data = data.get("items")
+    order_type = data.get("order_type", "").strip().lower()
+
+    if not isinstance(items_data, list) or not items_data:
+        return jsonify({"error": "Order must contain at least one item"}), 400
+
+    if order_type not in ["pickup", "delivery"]:
+        return jsonify({
+            "error": "Order type must be pickup or delivery"
+        }), 400
+
+    user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
+
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    order = Order(
+        user_id=user.id,
+        order_type=order_type,
+        status="pending",
+        total_price=Decimal("0.00")
+    )
+
+    total = Decimal("0.00")
+
+    try:
+        for item_data in items_data:
+            if not isinstance(item_data, dict):
+                return jsonify({"error": "Invalid order item"}), 400
+
+            dish_id = item_data.get("dish_id")
+            quantity = item_data.get("quantity")
+
+            if (
+                isinstance(dish_id, bool)
+                or not isinstance(dish_id, int)
+                or isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or quantity <= 0
+            ):
+                return jsonify({
+                    "error": "Each item needs a valid dish_id and positive quantity"
+                }), 400
+
+            dish = db.session.get(Dish, dish_id)
+
+            if not dish or not dish.is_available:
+                return jsonify({
+                    "error": f"Dish {dish_id} is not available"
+                }), 400
+
+            unit_price = Decimal(str(dish.price))
+            total += unit_price * quantity
+
+            order.items.append(
+                OrderItem(
+                    dish_id=dish.id,
+                    quantity=quantity,
+                    unit_price=unit_price
+                )
+            )
+
+        order.total_price = total
+
+        db.session.add(order)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+    return jsonify({
+        "message": "Order created successfully",
+        "order": {
+            "id": order.id,
+            "status": order.status,
+            "order_type": order.order_type,
+            "total_price": float(order.total_price),
+            "items": [
+                {
+                    "dish_id": item.dish_id,
+                    "dish_name": item.dish.name,
+                    "quantity": item.quantity,
+                    "unit_price": float(item.unit_price),
+                    "subtotal": float(item.unit_price * item.quantity)
+                }
+                for item in order.items
+            ]
+        }
+    }), 201

@@ -8,7 +8,7 @@ def test_home():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json["message"] == "Welcome to DineFlow API!"
+    assert response.json["message"] == "Welcome to Saborê API!"
     assert response.json["status"] == "running"
 
 

@@ -5,6 +5,9 @@ from dotenv import load_dotenv
 from src.config import Config
 from src.extensions import db, migrate, bcrypt, jwt
 from src import models
+from src.routes.auth import auth_bp
+from src.routes.menu import menu_bp
+from src.routes.orders import orders_bp
 
 def create_app():
     load_dotenv()
@@ -16,6 +19,10 @@ def create_app():
     migrate.init_app(app, db)
     bcrypt.init_app(app)
     jwt.init_app(app)
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(menu_bp)
+    app.register_blueprint(orders_bp)
 
     @app.route("/", methods=["GET"])
     def home():
