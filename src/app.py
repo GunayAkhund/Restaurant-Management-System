@@ -1,13 +1,26 @@
-from flask import Flask, jsonify
 
+from flask import Flask, jsonify
+from dotenv import load_dotenv
+
+from src.config import Config
+from src.extensions import db, migrate, bcrypt, jwt
+from src import models
 
 def create_app():
+    load_dotenv()
+
     app = Flask(__name__)
+    app.config.from_object(Config)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    bcrypt.init_app(app)
+    jwt.init_app(app)
 
     @app.route("/", methods=["GET"])
     def home():
         return jsonify({
-            "message": "Welcome to DineFlow API!",
+            "message": "Welcome to Saborê API!",
             "status": "running"
         }), 200
 
