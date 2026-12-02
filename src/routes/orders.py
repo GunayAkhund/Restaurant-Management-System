@@ -113,3 +113,41 @@ def create_order():
             ]
         }
     }), 201
+
+
+@orders_bp.route("/", methods=["GET"])
+@jwt_required()
+def get_orders():
+    # Get the ID of the currently authenticated user
+    user_id = int(get_jwt_identity())
+
+    # Find only this user's orders
+    orders = Order.query.filter_by(
+        user_id=user_id
+    ).order_by(Order.created_at.desc()).all()
+
+    # Convert orders into JSON
+    orders_list = []
+
+    for order in orders:
+        orders_list.append({
+            "id": order.id,
+            "status": order.status,
+            "order_type": order.order_type,
+            "total_price": float(order.total_price),
+            "created_at": order.created_at.isoformat(),
+            "items": [
+                {
+                    "dish_id": item.dish_id,
+                    "dish_name": item.dish.name,
+                    "quantity": item.quantity,
+                    "unit_price": float(item.unit_price),
+                    "subtotal": float(item.unit_price * item.quantity)
+                }
+                for item in order.items
+            ]
+        })
+
+    return jsonify({
+        "orders": orders_list
+    }), 200
