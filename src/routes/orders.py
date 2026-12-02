@@ -89,7 +89,7 @@ def create_order():
 
         db.session.add(order)
         db.session.commit()
-
+        
     except Exception:
         db.session.rollback()
         raise
@@ -150,4 +150,41 @@ def get_orders():
 
     return jsonify({
         "orders": orders_list
+    }), 200
+
+@orders_bp.route("/<int:order_id>", methods=["GET"])
+@jwt_required()
+def get_order(order_id):
+    # Get the ID of the authenticated user
+    user_id = int(get_jwt_identity())
+
+    # Find the requested order
+    order = Order.query.filter_by(
+        id=order_id,
+        user_id=user_id
+    ).first()
+
+    # Return 404 if the order does not belong to this user
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    # Return order details
+    return jsonify({
+        "order": {
+            "id": order.id,
+            "status": order.status,
+            "order_type": order.order_type,
+            "total_price": float(order.total_price),
+            "created_at": order.created_at.isoformat(),
+            "items": [
+                {
+                    "dish_id": item.dish_id,
+                    "dish_name": item.dish.name,
+                    "quantity": item.quantity,
+                    "unit_price": float(item.unit_price),
+                    "subtotal": float(item.unit_price * item.quantity)
+                }
+                for item in order.items
+            ]
+        }
     }), 200
