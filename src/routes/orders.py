@@ -188,3 +188,41 @@ def get_order(order_id):
             ]
         }
     }), 200
+
+
+
+
+@orders_bp.route("/<int:order_id>/cancel", methods=["PATCH"])
+@jwt_required()
+def cancel_order(order_id):
+    # Get the ID of the authenticated user
+    user_id = int(get_jwt_identity())
+
+    # Find the order belonging to this user
+    order = Order.query.filter_by(
+        id=order_id,
+        user_id=user_id
+    ).first()
+
+    # Check if the order exists
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    # Only pending orders can be cancelled
+    if order.status != "pending":
+        return jsonify({
+            "error": "Only pending orders can be cancelled"
+        }), 400
+
+    # Update the order status
+    order.status = "cancelled"
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Order cancelled successfully",
+        "order": {
+            "id": order.id,
+            "status": order.status
+        }
+    }), 200
