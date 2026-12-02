@@ -226,3 +226,51 @@ def cancel_order(order_id):
             "status": order.status
         }
     }), 200
+
+@orders_bp.route("/<int:order_id>/status", methods=["PATCH"])
+@role_required("staff", "admin")
+def update_order_status(order_id):
+    order = db.session.get(Order, order_id)
+
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body is required"}), 400
+
+    new_status = data.get("status")
+
+    if not isinstance(new_status, str):
+        return jsonify({"error": "A valid status is required"}), 400
+
+    new_status = new_status.strip().lower()
+
+    allowed_transitions = {
+        "pending": ["confirmed", "cancelled"],
+        "confirmed": ["preparing", "cancelled"],
+        "preparing": ["ready"],
+        "ready": ["completed"],
+        "completed": [],
+        "cancelled": []
+    }
+
+    if new_status not in allowed_transitions:
+        return jsonify({"error": "Invalid order status"}), 400
+
+    if new_status not in allowed_transitions[order.status]:
+        return jsonify({
+            "error": f"Cannot change order status from {order.status} to {new_status}"
+        }), 400
+
+    order.status = new_status
+    db.session.commit()
+
+    return jsonify({
+        "message": "Order status updated successfully",
+        "order": {
+            "id": order.id,
+            "status": order.status
+        }
+    }), 200
