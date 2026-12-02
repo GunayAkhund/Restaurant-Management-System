@@ -9,7 +9,7 @@ from src.models.user import User
 from src.models.dish import Dish
 from src.models.order import Order
 from src.models.order_item import OrderItem
-
+from src.routes.permissions import role_required
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/api/orders")
 
