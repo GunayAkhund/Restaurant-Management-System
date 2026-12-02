@@ -9,6 +9,8 @@ from src.routes.auth import auth_bp
 from src.routes.menu import menu_bp
 from src.routes.orders import orders_bp
 
+from src.routes.admin import admin_bp
+
 def create_app():
     load_dotenv()
 
@@ -23,6 +25,7 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(menu_bp)
     app.register_blueprint(orders_bp)
+    app.register_blueprint(admin_bp)
 
     @app.route("/", methods=["GET"])
     def home():
