@@ -9,7 +9,7 @@ from src.models.user import User
 from src.models.dish import Dish
 from src.models.order import Order
 from src.models.order_item import OrderItem
-
+from src.routes.permissions import role_required
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/api/orders")
 
@@ -89,7 +89,7 @@ def create_order():
 
         db.session.add(order)
         db.session.commit()
-
+        
     except Exception:
         db.session.rollback()
         raise
@@ -113,3 +113,164 @@ def create_order():
             ]
         }
     }), 201
+
+
+@orders_bp.route("/", methods=["GET"])
+@jwt_required()
+def get_orders():
+    # Get the ID of the currently authenticated user
+    user_id = int(get_jwt_identity())
+
+    # Find only this user's orders
+    orders = Order.query.filter_by(
+        user_id=user_id
+    ).order_by(Order.created_at.desc()).all()
+
+    # Convert orders into JSON
+    orders_list = []
+
+    for order in orders:
+        orders_list.append({
+            "id": order.id,
+            "status": order.status,
+            "order_type": order.order_type,
+            "total_price": float(order.total_price),
+            "created_at": order.created_at.isoformat(),
+            "items": [
+                {
+                    "dish_id": item.dish_id,
+                    "dish_name": item.dish.name,
+                    "quantity": item.quantity,
+                    "unit_price": float(item.unit_price),
+                    "subtotal": float(item.unit_price * item.quantity)
+                }
+                for item in order.items
+            ]
+        })
+
+    return jsonify({
+        "orders": orders_list
+    }), 200
+
+@orders_bp.route("/<int:order_id>", methods=["GET"])
+@jwt_required()
+def get_order(order_id):
+    # Get the ID of the authenticated user
+    user_id = int(get_jwt_identity())
+
+    # Find the requested order
+    order = Order.query.filter_by(
+        id=order_id,
+        user_id=user_id
+    ).first()
+
+    # Return 404 if the order does not belong to this user
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    # Return order details
+    return jsonify({
+        "order": {
+            "id": order.id,
+            "status": order.status,
+            "order_type": order.order_type,
+            "total_price": float(order.total_price),
+            "created_at": order.created_at.isoformat(),
+            "items": [
+                {
+                    "dish_id": item.dish_id,
+                    "dish_name": item.dish.name,
+                    "quantity": item.quantity,
+                    "unit_price": float(item.unit_price),
+                    "subtotal": float(item.unit_price * item.quantity)
+                }
+                for item in order.items
+            ]
+        }
+    }), 200
+
+
+
+
+@orders_bp.route("/<int:order_id>/cancel", methods=["PATCH"])
+@jwt_required()
+def cancel_order(order_id):
+    # Get the ID of the authenticated user
+    user_id = int(get_jwt_identity())
+
+    # Find the order belonging to this user
+    order = Order.query.filter_by(
+        id=order_id,
+        user_id=user_id
+    ).first()
+
+    # Check if the order exists
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    # Only pending orders can be cancelled
+    if order.status != "pending":
+        return jsonify({
+            "error": "Only pending orders can be cancelled"
+        }), 400
+
+    # Update the order status
+    order.status = "cancelled"
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Order cancelled successfully",
+        "order": {
+            "id": order.id,
+            "status": order.status
+        }
+    }), 200
+
+@orders_bp.route("/<int:order_id>/status", methods=["PATCH"])
+@role_required("staff", "admin")
+def update_order_status(order_id):
+    order = db.session.get(Order, order_id)
+
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body is required"}), 400
+
+    new_status = data.get("status")
+
+    if not isinstance(new_status, str):
+        return jsonify({"error": "A valid status is required"}), 400
+
+    new_status = new_status.strip().lower()
+
+    allowed_transitions = {
+        "pending": ["confirmed", "cancelled"],
+        "confirmed": ["preparing", "cancelled"],
+        "preparing": ["ready"],
+        "ready": ["completed"],
+        "completed": [],
+        "cancelled": []
+    }
+
+    if new_status not in allowed_transitions:
+        return jsonify({"error": "Invalid order status"}), 400
+
+    if new_status not in allowed_transitions[order.status]:
+        return jsonify({
+            "error": f"Cannot change order status from {order.status} to {new_status}"
+        }), 400
+
+    order.status = new_status
+    db.session.commit()
+
+    return jsonify({
+        "message": "Order status updated successfully",
+        "order": {
+            "id": order.id,
+            "status": order.status
+        }
+    }), 200
