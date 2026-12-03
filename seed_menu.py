@@ -24,9 +24,8 @@ menu = [
     ("Água de Coco", "Fresh coconut water, served in the coconut.", "16.00", "Drinks"),
 ]
 
-
 with app.app_context():
-    for name in ["Snacks", "Drinks"]:
+    for name in ["Mains", "Snacks", "Desserts", "Drinks"]:
         if not Category.query.filter_by(name=name).first():
             db.session.add(Category(name=name))
 
@@ -49,6 +48,7 @@ with app.app_context():
         )
 
         db.session.add(dish)
+        db.session.flush()
         added.append(name)
 
     db.session.commit()

@@ -39,7 +39,10 @@ async function loadMenu() {
       c: dish.category.name === "Desserts"
         ? "Sweets"
         : dish.category.name,
-      img: MENU_IMAGES[dish.id] || dish.image_url
+      // img: MENU_IMAGES[dish.id] || dish.image_url
+      img: dish.image_url
+  ? (dish.image_url.startsWith("http") ? dish.image_url : API_BASE_URL + dish.image_url)
+  : MENU_IMAGES[dish.id]
     }));
 
     tabs();
