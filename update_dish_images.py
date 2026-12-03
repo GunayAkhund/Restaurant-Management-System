@@ -19,8 +19,10 @@ images = {
     "Caipirinha": "caipirinha.jpeg",
     "Guaraná Antarctica": "guarana-antarctica.jpg",
     "Água de Coco": "agua-de-coco.jpeg",
+    "Margherita Pizza": "margherita-pizza.jpg",
+    "Pepperoni Pizza": "pepperoni-pizza.jpg",
+    "Chocolate Cake": "chocolate-cake.png",
 }
-
 
 with app.app_context():
     updated = []
@@ -38,3 +40,4 @@ with app.app_context():
 
     print("Updated dishes:", updated)
     print("Total updated:", len(updated))
+    print("Dish image URLs updated successfully!")
