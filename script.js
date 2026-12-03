@@ -1,28 +1,55 @@
-const MENU = [
-  { id: 1, n: "Feijoada", d: "Black beans slow-cooked with pork, served with rice, couve and orange.", p: 54, c: "Mains", img: "images/feijoada.jpeg" },
+const API_BASE_URL = "http://127.0.0.1:5000";
+const API = `${API_BASE_URL}/api`;
 
-  { id: 2, n: "Moqueca Baiana", d: "Fish stew with coconut milk, dendê oil, peppers and coriander.", p: 68, c: "Mains", img: "images/moqueca-baiana.jpeg" },
+let MENU = [];
 
-  { id: 3, n: "Picanha na Chapa", d: "Grilled picanha with farofa, vinaigrette and fries.", p: 79, c: "Mains", img: "images/picanha-na-chapa.jpeg" },
+const MENU_IMAGES = {
+  1: "images/Feijoada.jpeg",
+  2: "images/Moqueca Baiana .jpeg",
+  3: "images/Picanha na Chapa .jpeg",
+  4: "images/Pão de Queijo (8) .jpeg",
+  5: "images/Coxinha (6) .avif",
+  6: "images/Pastel de Feira (4).jpg",
+  7: "images/Brigadeiro Box (6).webp",
+  8: "images/Açaí Bowl.webp",
+  9: "images/Pudim de Leite.webp",
+  10: "images/Caipirinha.jpeg",
+  11: "images/Guaraná Antarctica.jpg",
+  12: "images/Água de Coco.jpeg"
+};
 
-  { id: 4, n: "Pão de Queijo (8)", d: "Warm cheese bread, crisp outside and chewy inside.", p: 22, c: "Snacks", img: "images/pao-de-queijo.jpeg" },
+// BACKEND MENU
 
-  { id: 5, n: "Coxinha (6)", d: "Shredded chicken in golden fried dough with catupiry.", p: 28, c: "Snacks", img: "images/coxinha.avif" },
+async function loadMenu() {
+  try {
+    const response = await fetch(`${API}/menu/dishes`);
 
-  { id: 6, n: "Pastel de Feira (4)", d: "Crisp pastries filled with cheese or beef.", p: 26, c: "Snacks", img: "images/pastel-de-feira.jpg" },
+    if (!response.ok) {
+      throw new Error("Could not load menu");
+    }
 
-  { id: 7, n: "Brigadeiro Box (6)", d: "Chocolate truffles rolled in sprinkles.", p: 24, c: "Sweets", img: "images/brigadeiro-box.webp" },
+    const dishes = await response.json();
 
-  { id: 8, n: "Açaí Bowl", d: "Açaí with banana, granola and honey.", p: 32, c: "Sweets", img: "images/acai-bowl.webp" },
+    MENU = dishes.map(dish => ({
+      id: dish.id,
+      n: dish.name,
+      d: dish.description,
+      p: Number(dish.price),
+      c: dish.category.name === "Desserts"
+        ? "Sweets"
+        : dish.category.name,
+      img: MENU_IMAGES[dish.id] || dish.image_url
+    }));
 
-  { id: 9, n: "Pudim de Leite", d: "Silky condensed-milk flan with caramel.", p: 20, c: "Sweets", img: "images/pudim-de-leite.webp" },
+    tabs();
+    grid();
+    render();
 
-  { id: 10, n: "Caipirinha", d: "Cachaça, lime and sugar over ice.", p: 30, c: "Drinks", img: "images/caipirinha.jpeg" },
-
-  { id: 11, n: "Guaraná Antarctica", d: "Brazil’s favorite soda, ice cold.", p: 9, c: "Drinks", img: "images/guarana-antarctica.jpg" },
-
-  { id: 12, n: "Água de Coco", d: "Fresh coconut water, served in the coconut.", p: 16, c: "Drinks", img: "images/agua-de-coco.jpeg" }
-];
+  } catch (error) {
+    console.error("Menu API error:", error);
+    toast(t("menuError"));
+  }
+}
 
 const I = {
   "en": {
@@ -47,7 +74,7 @@ const I = {
     "st_p2": "We cook in small batches with ingredients from Brazilian growers and local farms, and we pack everything to arrive hot.",
     "cap1": "The main dining hall", "cap2": "Under the chandeliers", "cap3": "The red room",
     "tc": "Contact – Comida", "th": "Comida – Brazilian kitchen",
-    "al_cart": "Open cart", "al_close": "Close cart", "al_lang": "Language"
+    "al_cart": "Open cart", "al_close": "Close cart", "al_lang": "Language", "menuError": "Could not load the menu."
   },
   "pt": {
     "nm": "Cardápio", "nc": "Contato", "ns": "Nossa história", "cart": "Carrinho",
@@ -73,7 +100,7 @@ const I = {
     "st_p2": "Cozinhamos em pequenos lotes com ingredientes de produtores brasileiros e fazendas locais, e embalamos tudo para chegar quente.",
     "cap1": "O salão principal", "cap2": "Sob os lustres", "cap3": "A sala vermelha",
     "tc": "Contato – Comida", "th": "Comida – Cozinha brasileira",
-    "al_cart": "Abrir carrinho", "al_close": "Fechar carrinho", "al_lang": "Idioma",
+    "al_cart": "Abrir carrinho", "al_close": "Fechar carrinho", "al_lang": "Idioma", "menuError": "Não foi possível carregar o cardápio.",
     "d1": "Feijão preto cozido lentamente com carne de porco, servido com arroz, couve e laranja.",
     "d2": "Ensopado de peixe com leite de coco, azeite de dendê, pimentões e coentro.",
     "d3": "Picanha grelhada com farofa, vinagrete e batata frita.",
@@ -111,7 +138,7 @@ const I = {
     "st_p2": "Nous cuisinons en petites quantités avec des produits de producteurs brésiliens et de fermes locales, et tout est emballé pour arriver chaud.",
     "cap1": "La salle principale", "cap2": "Sous les lustres", "cap3": "La salle rouge",
     "tc": "Contact – Comida", "th": "Comida – Cuisine brésilienne",
-    "al_cart": "Ouvrir le panier", "al_close": "Fermer le panier", "al_lang": "Langue",
+    "al_cart": "Ouvrir le panier", "al_close": "Fermer le panier", "al_lang": "Langue", "menuError": "Impossible de charger le menu.",
     "d1": "Haricots noirs mijotés avec du porc, servis avec riz, chou vert et orange.",
     "d2": "Ragoût de poisson au lait de coco, huile de palme, poivrons et coriandre.",
     "d3": "Picanha grillée avec farofa, vinaigrette et frites.",
@@ -180,48 +207,105 @@ function tabs() {
   ).join("");
 }
 
+function escapeHTML(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function grid() {
-  $("grid").innerHTML = MENU.filter(m => cat === "All" || m.c === cat).map(m => `
-    <article class="card">
-      <div class="thumb">
-        <img src="${m.img}" alt="${m.n}" loading="lazy">
-      </div>
-      <div class="body">
-        <h3>${m.n}</h3>
-        <p>${I[lang]["d" + m.id] || m.d}</p>
-        <div class="row">
-          <span class="price">${fmt(m.p)}</span>
-          <button class="add" data-id="${m.id}">${t("add")}</button>
+  $("grid").innerHTML = MENU
+    .filter(m => cat === "All" || m.c === cat)
+    .map(m => `
+      <article class="card">
+
+        <div class="thumb">
+          <img
+            src="${escapeHTML(m.img)}"
+            alt="${escapeHTML(m.n)}"
+            loading="lazy">
         </div>
-      </div>
-    </article>
-  `).join("");
+
+        <div class="body">
+
+          <h3>${escapeHTML(m.n)}</h3>
+
+          <p>
+            ${escapeHTML(I[lang]["d" + m.id] || m.d)}
+          </p>
+
+          <div class="row">
+
+            <span class="price">
+              ${fmt(m.p)}
+            </span>
+
+            <button class="add" data-id="${m.id}">
+              ${t("add")}
+            </button>
+
+          </div>
+        </div>
+      </article>
+    `).join("");
 }
 
 function render() {
-  const ids = Object.keys(cart);
+  const ids = Object.keys(cart).filter(id =>
+    MENU.some(m => m.id == id)
+  );
+
   let n = 0;
   let total = 0;
 
-  $("items").innerHTML = ids.length ? ids.map(id => {
-    const m = MENU.find(x => x.id == id);
-    const q = cart[id];
+  $("items").innerHTML = ids.length
+    ? ids.map(id => {
 
-    n += q;
-    total += q * m.p;
+        const m = MENU.find(x => x.id == id);
+        const q = cart[id];
 
-    return `
-      <div class="it">
-        <img class="e" src="${m.img}" alt="${m.n}">
-        <div class="n">${m.n}<small>${fmt(m.p)}</small></div>
-        <div class="q">
-          <button data-m="${id}" aria-label="Remove one">−</button>
-          <span>${q}</span>
-          <button data-p="${id}" aria-label="Add one">+</button>
-        </div>
-      </div>
-    `;
-  }).join("") : `<p class="empty">${t("empty")}</p>`;
+        n += q;
+        total += q * m.p;
+
+        return `
+          <div class="it">
+
+            <img
+              class="e"
+              src="${escapeHTML(m.img)}"
+              alt="${escapeHTML(m.n)}">
+
+            <div class="n">
+              ${escapeHTML(m.n)}
+              <small>${fmt(m.p)}</small>
+            </div>
+
+            <div class="q">
+
+              <button
+                data-m="${id}"
+                aria-label="Remove one">
+                −
+              </button>
+
+              <span>${q}</span>
+
+              <button
+                data-p="${id}"
+                aria-label="Add one">
+                +
+              </button>
+
+            </div>
+          </div>
+        `;
+
+      }).join("")
+
+    : `<p class="empty">${t("empty")}</p>`;
 
   $("count").textContent = n;
   $("total").textContent = fmt(total);
@@ -450,3 +534,4 @@ document.addEventListener("click", () => {
 
 applyLang();
 route();
+loadMenu();
