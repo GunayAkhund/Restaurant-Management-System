@@ -1,6 +1,8 @@
+from dotenv import load_dotenv
+load_dotenv()
 
 from flask import Flask, jsonify
-from dotenv import load_dotenv
+from flask_cors import CORS
 
 from src.config import Config
 from src.extensions import db, migrate, bcrypt, jwt
@@ -12,9 +14,10 @@ from src.routes.orders import orders_bp
 from src.routes.admin import admin_bp
 
 def create_app():
-    load_dotenv()
+    
 
     app = Flask(__name__)
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
     app.config.from_object(Config)
 
     db.init_app(app)
