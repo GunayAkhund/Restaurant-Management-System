@@ -10,6 +10,7 @@ from src.models.dish import Dish
 from src.models.order import Order
 from src.models.order_item import OrderItem
 from src.routes.permissions import role_required
+from sqlalchemy.orm import joinedload, selectinload
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/api/orders")
 
@@ -273,4 +274,55 @@ def update_order_status(order_id):
             "id": order.id,
             "status": order.status
         }
+    }), 200
+
+
+ALLOWED_STATUSES = {
+    "pending", "confirmed", "preparing", "ready", "completed", "cancelled"
+}
+
+
+@orders_bp.route("/all", methods=["GET"])
+@role_required("staff", "admin")
+def get_all_orders():
+    status = request.args.get("status", "").strip().lower()
+
+    if status and status not in ALLOWED_STATUSES:
+        return jsonify({"error": "Invalid order status"}), 400
+
+    query = Order.query.options(
+        joinedload(Order.user),
+        selectinload(Order.items).joinedload(OrderItem.dish)
+    )
+
+    if status:
+        query = query.filter_by(status=status)
+
+    orders = query.order_by(Order.created_at.desc()).all()
+
+    return jsonify({
+        "orders": [
+            {
+                "id": order.id,
+                "status": order.status,
+                "order_type": order.order_type,
+                "total_price": float(order.total_price),
+                "created_at": order.created_at.isoformat(),
+                "customer": {
+                    "name": order.user.name,
+                    "email": order.user.email
+                },
+                "items": [
+                    {
+                        "dish_id": item.dish_id,
+                        "dish_name": item.dish.name,
+                        "quantity": item.quantity,
+                        "unit_price": float(item.unit_price),
+                        "subtotal": float(item.unit_price * item.quantity)
+                    }
+                    for item in order.items
+                ]
+            }
+            for order in orders
+        ]
     }), 200
