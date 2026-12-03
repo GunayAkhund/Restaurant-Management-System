@@ -753,25 +753,180 @@ async function getCurrentUser() {
   return data.user || data;
 }
 
-$("checkout").onclick = () => {
-  const ids = Object.keys(cart);
-  if (!ids.length) return;
-  let total = 0;
-  const lines = ids.map(id => {
-    const m = MENU.find(x => x.id == id);
-    total += cart[id] * m.p;
-    return "- " + m.n + " x" + cart[id] + " — " + fmt(cart[id] * m.p);
-  });
-  const text = "Olá, Comida! Quero fazer um pedido:\n" + lines.join("\n") + "\nTotal: " + fmt(total);
-  const url = "https://api.whatsapp.com/send/?phone=" + WHATSAPP_NUMBER +
-    "&text=" + encodeURIComponent(text).replace(/%20/g, "+") + "&type=phone_number&app_absent=0";
-  window.open(url, "_blank", "noopener");
-  cart = {};
-  render();
-  open(false);
-  toast(t("placed"));
-};
+// BACKEND ORDER
 
+async function placeOrder(cart, orderType) {
+
+  const token = localStorage.getItem(
+    "comida-access-token"
+  );
+
+  if (!token) {
+    throw new Error(t("loginRequired"));
+  }
+
+  const items = Object.entries(cart).map(
+    ([id, quantity]) => ({
+      dish_id: Number(id),
+      quantity: Number(quantity)
+    })
+  );
+
+  const response = await fetch(`${API}/orders/`, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+
+    body: JSON.stringify({
+      order_type: orderType,
+      items
+    })
+  });
+
+  const data = await response.json();
+
+  if (
+    response.status === 401 ||
+    response.status === 422
+  ) {
+
+    if (
+      localStorage.getItem("comida-access-token") === token
+    ) {
+      logoutUser();
+    }
+
+    throw new Error(t("loginRequired"));
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || data.message || t("orderError")
+    );
+  }
+
+  return data;
+}
+
+// WHATSAPP AND BACKEND CHECKOUT
+
+$("checkout").onclick = async () => {
+
+  const ids = Object.keys(cart).filter(id =>
+    MENU.some(m => m.id == id)
+  );
+
+  if (!ids.length || ordering) return;
+
+  const token = localStorage.getItem(
+    "comida-access-token"
+  );
+
+  if (!token || !currentUser) {
+
+    open(false);
+
+    showAuth("login");
+
+    $("authMessage").textContent =
+      t("loginRequired");
+
+    return;
+  }
+
+  const orderCart = Object.fromEntries(
+    ids.map(id => [id, cart[id]])
+  );
+
+  let total = 0;
+
+  const lines = ids.map(id => {
+
+    const m = MENU.find(x => x.id == id);
+
+    total += orderCart[id] * m.p;
+
+    return "- " + m.n
+      + " x" + orderCart[id]
+      + " — " + fmt(orderCart[id] * m.p);
+  });
+
+  ordering = true;
+
+  render();
+
+  try {
+
+    // Save order in backend database
+
+    const result = await placeOrder(
+      orderCart,
+      "pickup"
+    );
+
+    console.log("Order saved:", result);
+
+    const orderId = result.order?.id || result.id;
+
+    const backendTotal =
+      result.order?.total_price ??
+      result.total_price ??
+      total;
+
+    // Prepare WhatsApp message
+
+    const text =
+      "Olá, Comida! Quero fazer um pedido:\n" +
+      (orderId ? "Pedido #" + orderId + "\n" : "") +
+      lines.join("\n") +
+      "\nTotal: " + fmt(backendTotal);
+
+    const url =
+      "https://api.whatsapp.com/send/?phone=" +
+      WHATSAPP_NUMBER +
+      "&text=" + encodeURIComponent(text);
+
+    // Clear cart after successful backend order
+
+    cart = {};
+
+    render();
+
+    open(false);
+
+    toast(t("placed"));
+
+    // Open WhatsApp
+
+    window.location.href = url;
+
+  } catch (error) {
+
+    toast(error.message || t("orderError"));
+
+    console.error("Order error:", error);
+
+    if (!localStorage.getItem("comida-access-token")) {
+
+      open(false);
+
+      showAuth("login");
+
+      $("authMessage").textContent =
+        t("loginRequired");
+    }
+
+  } finally {
+
+    ordering = false;
+
+    render();
+  }
+};
 
 // CONTACT FORM
 
@@ -1104,7 +1259,6 @@ function updateAuthUI() {
   $("accountTitle").textContent =
     at("account");
 
-  $("ordersTitle").hidden = true;
   $("ordersTitle").textContent =
     at("orders");
 
@@ -1117,7 +1271,7 @@ function updateAuthUI() {
   $("accountEmail").textContent =
     currentUser?.email || "";
 
-  
+  renderAccountOrders();
 }
 
 // SWITCH BETWEEN LOGIN, REGISTER AND ACCOUNT
@@ -1140,6 +1294,194 @@ function showAuth(view) {
   }
 }
 
+// RENDER ORDER HISTORY
+
+function renderAccountOrders() {
+
+  const container = $("accountOrders");
+
+  if (ordersState === "loading") {
+
+    container.textContent = at("loading");
+
+    return;
+  }
+
+  if (ordersState === "error") {
+
+    container.textContent = at("error");
+
+    return;
+  }
+
+  if (!userOrders.length) {
+
+    container.innerHTML = `
+      <p style="color:var(--muted)">
+        ${at("noOrders")}
+      </p>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = userOrders.map(order => {
+
+    const items = Array.isArray(order.items)
+      ? order.items
+      : [];
+
+    const total =
+      order.total_price ?? order.total;
+
+    return `
+      <div style="
+        border:1px solid var(--line);
+        border-radius:12px;
+        padding:14px;
+        margin-bottom:12px;
+        background:var(--bg);
+      ">
+
+        <strong>
+          ${at("order")} #${escapeHTML(order.id)}
+        </strong>
+
+        <p style="
+          color:var(--muted);
+          margin:8px 0;
+        ">
+
+          ${at("status")}:
+          ${escapeHTML(order.status)}
+
+        </p>
+
+        ${items.map(item => {
+
+          const dishName =
+            item.dish_name ||
+            item.dish?.name ||
+            item.name ||
+            MENU.find(
+              m => m.id == item.dish_id
+            )?.n ||
+            "";
+
+          return `
+            <p style="margin:4px 0;">
+              ${escapeHTML(dishName)}
+              × ${escapeHTML(item.quantity)}
+            </p>
+          `;
+
+        }).join("")}
+
+        ${
+          total != null &&
+          Number.isFinite(Number(total))
+            ? `<strong>${fmt(total)}</strong>`
+            : ""
+        }
+
+      </div>
+    `;
+
+  }).join("");
+}
+
+// LOAD ORDER HISTORY FROM BACKEND
+
+async function loadUserOrders() {
+
+  const token = localStorage.getItem(
+    "comida-access-token"
+  );
+
+  if (!token) return;
+
+  ordersState = "loading";
+
+  renderAccountOrders();
+
+  try {
+
+    const response = await fetch(`${API}/orders/`, {
+
+      method: "GET",
+
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    if (
+      localStorage.getItem("comida-access-token") !== token
+    ) {
+      return;
+    }
+
+    if (
+      response.status === 401 ||
+      response.status === 422
+    ) {
+
+      logoutUser();
+
+      if (authModal.open) {
+
+        showAuth("login");
+
+        $("authMessage").textContent =
+          t("loginRequired");
+      }
+
+      return;
+    }
+
+    if (!response.ok) {
+
+      throw new Error("Could not load orders");
+    }
+
+    const data = await response.json();
+
+    if (
+      localStorage.getItem("comida-access-token") !== token
+    ) {
+      return;
+    }
+
+    if (Array.isArray(data)) {
+
+      userOrders = data;
+
+    } else if (Array.isArray(data.orders)) {
+
+      userOrders = data.orders;
+
+    } else {
+
+      throw new Error("Unexpected order response");
+    }
+
+    ordersState = "";
+
+  } catch (error) {
+
+    if (
+      localStorage.getItem("comida-access-token") === token
+    ) {
+
+      ordersState = "error";
+    }
+
+    console.error("Order history error:", error);
+  }
+
+  renderAccountOrders();
+}
+
 // HEADER LOGIN / MY ACCOUNT BUTTON
 
 $("authOpen").onclick = async () => {
@@ -1153,6 +1495,8 @@ $("authOpen").onclick = async () => {
   if (currentUser && token) {
 
     showAuth("account");
+
+    await loadUserOrders();
 
   } else {
 
@@ -1305,6 +1649,7 @@ loginForm.onsubmit = async event => {
 
       showAuth("account");
 
+      await loadUserOrders();
     }
 
     toast(at("success"));
