@@ -1117,3 +1117,525 @@ $("orderSearch").addEventListener(
   renderOrders
 );
 
+// ==========================================
+// RENDER ORDER ITEMS
+// ==========================================
+
+function renderOrderItems(items) {
+
+  if (!Array.isArray(items)) {
+
+    return "";
+  }
+
+  return items.map(item => {
+
+    const dishName =
+      item.dish_name ||
+      item.dish?.name ||
+      item.name ||
+      t("unknown");
+
+    const dishId =
+      item.dish_id || item.dish?.id;
+
+    const image = MENU_IMAGES[dishId];
+
+    const subtotal =
+      item.subtotal ??
+      (
+        Number(item.unit_price) *
+        Number(item.quantity)
+      );
+
+    return `
+      <div class="order-item">
+
+        ${
+          image
+            ? `
+              <img
+                class="item-image"
+                src="${escapeHTML(image)}"
+                alt="${escapeHTML(dishName)}"
+                loading="lazy">
+            `
+            : `
+              <div class="item-image item-placeholder">
+                ${FOOD_ICON}
+              </div>
+            `
+        }
+
+        <div class="item-info">
+
+          <h3>
+            ${escapeHTML(dishName)}
+          </h3>
+
+          <p>
+            ${t("quantity")}:
+            ${escapeHTML(item.quantity)}
+          </p>
+
+          <p>
+            ${formatMoney(item.unit_price)}
+          </p>
+
+        </div>
+
+        <strong class="item-price">
+
+          ${formatMoney(subtotal)}
+
+        </strong>
+
+      </div>
+    `;
+
+  }).join("");
+}
+
+// ==========================================
+// ORDER TRACKING
+// ==========================================
+
+function renderTracking(status) {
+
+  if (status === "cancelled") {
+
+    return `
+      <div class="tracking">
+
+        <div class="cancelled-message">
+
+          ${t("cancelledMessage")}
+
+        </div>
+
+      </div>
+    `;
+  }
+
+  const currentIndex =
+    STATUS_STEPS.indexOf(status);
+
+  if (currentIndex === -1) {
+
+    return "";
+  }
+
+  return `
+    <div class="tracking">
+
+      <h3>${t("tracking")}</h3>
+
+      <div class="tracking-steps">
+
+        ${STATUS_STEPS.map((step, index) => {
+
+          let state = "";
+
+          if (
+            index < currentIndex ||
+            status === "completed"
+          ) {
+
+            state = "done";
+
+          } else if (index === currentIndex) {
+
+            state = "current";
+          }
+
+          return `
+            <div
+              class="tracking-step ${state}"
+              ${
+                index === currentIndex
+                  ? 'aria-current="step"'
+                  : ""
+              }>
+
+              <div class="step-circle">
+
+                ${
+                  state === "done"
+                    ? CHECK_ICON
+                    : index + 1
+                }
+
+              </div>
+
+              <span class="step-label">
+
+                ${t(step)}
+
+              </span>
+
+            </div>
+          `;
+
+        }).join("")}
+
+      </div>
+
+    </div>
+  `;
+}
+
+// ==========================================
+// RENDER INDIVIDUAL ORDER CARD
+// ==========================================
+
+function renderOrderCard(order) {
+
+  const orderType =
+    order.order_type === "delivery"
+      ? t("delivery")
+      : order.order_type === "pickup"
+        ? t("pickup")
+        : t("unknown");
+
+  return `
+    <article class="order-card">
+
+      <div class="order-header">
+
+        <div>
+
+          <h2>
+            ${t("order")} #${escapeHTML(order.id)}
+          </h2>
+
+          <div class="order-meta">
+
+            <span>
+              ${escapeHTML(formatDate(order.created_at))}
+            </span>
+
+            <span aria-hidden="true">·</span>
+
+            <span>
+              ${escapeHTML(orderType)}
+            </span>
+
+          </div>
+
+        </div>
+
+        <span
+          class="status-badge status-${statusClass(order.status)}">
+
+          ${statusLabel(order.status)}
+
+        </span>
+
+      </div>
+
+      <div class="order-items">
+
+        ${renderOrderItems(order.items)}
+
+      </div>
+
+      ${renderTracking(order.status)}
+
+      <div class="order-footer">
+
+        <div class="order-total">
+
+          <span>${t("total")}</span>
+
+          <strong>
+            ${formatMoney(order.total_price)}
+          </strong>
+
+        </div>
+
+        ${
+          order.status === "pending"
+            ? `
+              <button
+                type="button"
+                class="cancel-order-btn"
+                data-cancel-id="${escapeHTML(order.id)}"
+                ${loading || cancelling ? "disabled" : ""}>
+
+                ${t("confirmCancel")}
+
+              </button>
+            `
+            : ""
+        }
+
+      </div>
+
+    </article>
+  `;
+}
+
+// ==========================================
+// RENDER ALL ORDERS
+// ==========================================
+
+function renderOrders() {
+
+  if (!currentUser) return;
+
+  const filteredOrders = getFilteredOrders();
+
+  const list = $("orderList");
+
+  $("emptyState").hidden =
+    !ordersLoaded ||
+    filteredOrders.length > 0 ||
+    loading;
+
+  const emptyDescription =
+    $("emptyState").querySelector(
+      '[data-i18n="emptyDescription"]'
+    );
+
+  emptyDescription.textContent =
+    orders.length
+      ? t("noMatchingOrders")
+      : t("emptyDescription");
+
+  list.innerHTML = filteredOrders
+    .map(renderOrderCard)
+    .join("");
+
+  // Replace missing food images with SVG icons.
+
+  list.querySelectorAll("img.item-image")
+    .forEach(image => {
+
+      function replaceMissingImage() {
+
+        const placeholder =
+          document.createElement("div");
+
+        placeholder.className =
+          "item-image item-placeholder";
+
+        placeholder.innerHTML = FOOD_ICON;
+
+        image.replaceWith(placeholder);
+      }
+
+      image.addEventListener(
+        "error",
+        replaceMissingImage,
+        { once: true }
+      );
+
+      if (
+        image.complete &&
+        image.naturalWidth === 0
+      ) {
+
+        replaceMissingImage();
+      }
+
+    });
+}
+
+// ==========================================
+// OPEN CANCEL CONFIRMATION
+// ==========================================
+
+$("orderList").addEventListener(
+  "click",
+  event => {
+
+    const button = event.target.closest(
+      "[data-cancel-id]"
+    );
+
+    if (
+      !button ||
+      cancelling ||
+      loading ||
+      !currentUser
+    ) {
+      return;
+    }
+
+    const id = Number(
+      button.dataset.cancelId
+    );
+
+    const order = orders.find(
+      item => Number(item.id) === id
+    );
+
+    if (
+      !order ||
+      order.status !== "pending"
+    ) {
+
+      notify(t("onlyPending"), true);
+
+      return;
+    }
+
+    selectedOrderId = id;
+
+    $("cancelError").hidden = true;
+
+    $("cancelError").textContent = "";
+
+    $("cancelModal").showModal();
+  }
+);
+
+// ==========================================
+// KEEP ORDER
+// ==========================================
+
+$("keepOrderBtn").addEventListener(
+  "click",
+  () => {
+
+    if (cancelling) return;
+
+    selectedOrderId = null;
+
+    $("cancelModal").close();
+  }
+);
+
+$("cancelModal").addEventListener(
+  "cancel",
+  event => {
+
+    if (cancelling) {
+
+      event.preventDefault();
+
+    } else {
+
+      selectedOrderId = null;
+    }
+  }
+);
+
+// ==========================================
+// CANCEL ORDER THROUGH BACKEND
+// ==========================================
+
+$("confirmCancelBtn").addEventListener(
+  "click",
+  async () => {
+
+    if (
+      !selectedOrderId ||
+      cancelling ||
+      loading ||
+      !currentUser
+    ) {
+      return;
+    }
+
+    const orderId = selectedOrderId;
+
+    const selectedOrder = orders.find(
+      item => Number(item.id) === orderId
+    );
+
+    if (
+      !selectedOrder ||
+      selectedOrder.status !== "pending"
+    ) {
+
+      $("cancelError").textContent =
+        t("onlyPending");
+
+      $("cancelError").hidden = false;
+
+      return;
+    }
+
+    cancelling = true;
+
+    let shouldRefresh = false;
+
+    $("confirmCancelBtn").disabled = true;
+
+    $("keepOrderBtn").disabled = true;
+
+    $("refreshBtn").disabled = true;
+
+    $("cancelError").hidden = true;
+
+    try {
+
+      const data = await apiRequest(
+        `/orders/${orderId}/cancel`,
+        "PATCH"
+      );
+
+      if (!currentUser) return;
+
+      const order = orders.find(
+        item => Number(item.id) === orderId
+      );
+
+      if (order) {
+
+        order.status =
+          data.order?.status || "cancelled";
+      }
+
+      $("cancelModal").close();
+
+      selectedOrderId = null;
+
+      updateStatistics();
+
+      notify(t("cancelSuccess"));
+
+      shouldRefresh = true;
+
+    } catch (error) {
+
+      console.error(
+        "Cancellation error:",
+        error
+      );
+
+      if (currentUser) {
+
+        $("cancelError").textContent =
+          error.message || t("cancelError");
+
+        $("cancelError").hidden = false;
+      }
+
+    } finally {
+
+      cancelling = false;
+
+      $("confirmCancelBtn").disabled = false;
+
+      $("keepOrderBtn").disabled = false;
+
+      $("refreshBtn").disabled = false;
+
+      if (currentUser) {
+
+        renderOrders();
+      }
+    }
+
+    if (
+      shouldRefresh &&
+      currentUser
+    ) {
+
+      await loadOrders();
+    }
+  }
+);
+
