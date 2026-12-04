@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Comida | Admin Dashboard</title>
+
+  <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+
+  <div id="accessScreen" class="access-screen">
+    <div class="access-card">
+      <h1>COMIDA</h1>
+
+      <p id="accessMessage">
+        Checking your permissions...
+      </p>
+
+      <a href="index.html" class="btn primary">
+        Return to website
+      </a>
+    </div>
+  </div>
+
+  <div class="admin-layout" id="adminApp" hidden>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+      <div class="brand">
+        <h1>COMIDA</h1>
+        <p>Restaurant management</p>
+      </div>
+
+      <nav class="navigation">
+
+        <button class="nav-btn active"
+                data-page="dashboard">
+          Dashboard
+        </button>
+
+        <button class="nav-btn admin-only"
+                data-page="dishes">
+          Dishes
+        </button>
+
+        <button class="nav-btn admin-only"
+                data-page="categories">
+          Categories
+        </button>
+
+        <button class="nav-btn"
+                data-page="orders">
+          Orders
+        </button>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <a href="index.html" class="back-link">
+          ← Back to website
+        </a>
+
+        <button id="logoutBtn" class="logout-btn">
+          Log out
+        </button>
+
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+      <header class="topbar">
+
+        <div>
+          <h2 id="pageTitle">Dashboard</h2>
+          <p>Manage your restaurant</p>
+        </div>
+
+        <div class="profile">
+
+          <div class="avatar" id="avatar">A</div>
+
+          <div>
+            <strong id="adminName">Administrator</strong>
+            <span id="adminRole">Admin</span>
+          </div>
+
+        </div>
+
+      </header>
+
+      <div id="notice" class="notice"
+           role="status" hidden></div>
+
+      <!-- DASHBOARD -->
+
+      <section id="dashboard" class="page">
+
+        <div class="welcome-card">
+
+          <div>
+            <p>COMIDA MANAGEMENT</p>
+            <h2 id="welcomeTitle">Welcome back!</h2>
+
+            <span>
+              Manage your menu and keep track of orders.
+            </span>
+          </div>
+
+        </div>
+
+        <div class="stats-grid">
+
+          <article class="stat-card admin-only">
+            <p>Total dishes</p>
+            <h2 id="dishCount">—</h2>
+          </article>
+
+          <article class="stat-card admin-only">
+            <p>Available dishes</p>
+            <h2 id="availableCount">—</h2>
+          </article>
+
+          <article class="stat-card">
+            <p>Total orders</p>
+            <h2 id="orderCount">—</h2>
+          </article>
+
+          <article class="stat-card">
+            <p>Pending orders</p>
+            <h2 id="pendingCount">—</h2>
+          </article>
+
+        </div>
+
+        <div class="panel">
+
+          <div class="section-heading">
+            <h3>Recent orders</h3>
+
+            <button class="btn secondary"
+                    data-go="orders">
+              View all orders
+            </button>
+          </div>
+
+          <div id="recentOrders"></div>
+
+        </div>
+
+      </section>
+
+      <!-- DISH MANAGEMENT -->
+
+      <section id="dishes" class="page" hidden>
+
+        <div class="section-heading">
+
+          <div>
+            <h2>Menu management</h2>
+            <p>Create and manage restaurant dishes.</p>
+          </div>
+
+          <button class="btn primary" id="addDishBtn">
+            + Add dish
+          </button>
+
+        </div>
+
+        <div class="panel">
+
+          <div class="toolbar">
+
+            <input type="search"
+                   id="dishSearch"
+                   placeholder="Search dishes..."
+                   aria-label="Search dishes">
+
+            <select id="dishCategoryFilter"
+                    aria-label="Filter dishes by category">
+
+              <option value="">All categories</option>
+
+            </select>
+
+            <select id="dishAvailabilityFilter"
+                    aria-label="Filter by availability">
+
+              <option value="">All statuses</option>
+              <option value="true">Available</option>
+              <option value="false">Unavailable</option>
+
+            </select>
+
+            <button class="btn secondary"
+                    id="refreshDishes">
+              Refresh
+            </button>
+
+          </div>
+
+          <div class="table-wrap">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Dish</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Availability</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="dishTable"></tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- CATEGORY MANAGEMENT -->
+
+      <section id="categories" class="page" hidden>
+
+        <div class="section-heading">
+
+          <div>
+            <h2>Categories</h2>
+            <p>Organize your restaurant menu.</p>
+          </div>
+
+          <button class="btn primary"
+                  id="addCategoryBtn">
+            + Add category
+          </button>
+
+        </div>
+
+        <div class="panel">
+
+          <div class="table-wrap">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Description</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="categoryTable"></tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ORDER MANAGEMENT -->
+
+      <section id="orders" class="page" hidden>
+
+        <div class="section-heading">
+
+          <div>
+            <h2>Order management</h2>
+            <p>View and update customer orders.</p>
+          </div>
+
+          <button class="btn secondary"
+                  id="refreshOrders">
+            Refresh orders
+          </button>
+
+        </div>
+
+        <div class="panel">
+
+          <div class="toolbar">
+
+            <input type="search"
+                   id="orderSearch"
+                   placeholder="Search order or customer..."
+                   aria-label="Search orders">
+
+            <select id="orderStatusFilter"
+                    aria-label="Filter order status">
+
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="preparing">Preparing</option>
+              <option value="ready">Ready</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+
+            </select>
+
+          </div>
+
+          <div id="orderList" class="order-list"></div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ADD / EDIT DISH MODAL -->
+
+  <dialog id="dishModal" class="modal">
+
+    <form id="dishForm">
+
+      <div class="modal-header">
+
+        <h2 id="dishModalTitle">Add dish</h2>
+
+        <button type="button"
+                class="close-btn"
+                data-close="dishModal"
+                aria-label="Close">
+          ×
+        </button>
+
+      </div>
+
+      <input type="hidden" id="dishId">
+
+      <label for="dishName">Dish name</label>
+
+      <input id="dishName"
+             type="text"
+             required>
+
+      <label for="dishDescription">Description</label>
+
+      <textarea id="dishDescription"
+                rows="3"></textarea>
+
+      <label for="dishPrice">Price (R$)</label>
+
+      <input id="dishPrice"
+             type="number"
+             min="0.01"
+             step="0.01"
+             required>
+
+      <label for="dishCategory">Category</label>
+
+      <select id="dishCategory" required></select>
+
+      <label for="dishImage">Image URL or local path</label>
+
+      <input id="dishImage"
+             type="text"
+             placeholder="images/dish.jpg">
+
+      <label class="checkbox-label">
+
+        <input type="checkbox"
+               id="dishAvailable"
+               checked>
+
+        Available for ordering
+
+      </label>
+
+      <p class="form-error"
+         id="dishError"
+         role="alert"></p>
+
+      <div class="modal-actions">
+
+        <button type="button"
+                class="btn secondary"
+                data-close="dishModal">
+          Cancel
+        </button>
+
+        <button type="submit" class="btn primary">
+          Save dish
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
+  <!-- ADD / EDIT CATEGORY MODAL -->
+
+  <dialog id="categoryModal" class="modal">
+
+    <form id="categoryForm">
+
+      <div class="modal-header">
+
+        <h2 id="categoryModalTitle">Add category</h2>
+
+        <button type="button"
+                class="close-btn"
+                data-close="categoryModal"
+                aria-label="Close">
+          ×
+        </button>
+
+      </div>
+
+      <input type="hidden" id="categoryId">
+
+      <label for="categoryName">Category name</label>
+
+      <input type="text"
+             id="categoryName"
+             required>
+
+      <label for="categoryDescription">
+        Description
+      </label>
+
+      <textarea id="categoryDescription"
+                rows="4"></textarea>
+
+      <p class="form-error"
+         id="categoryError"
+         role="alert"></p>
+
+      <div class="modal-actions">
+
+        <button type="button"
+                class="btn secondary"
+                data-close="categoryModal">
+          Cancel
+        </button>
+
+        <button type="submit" class="btn primary">
+          Save category
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
+  <script src="admin.js"></script>
+
+</body>
+</html>
