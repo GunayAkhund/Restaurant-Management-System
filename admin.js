@@ -1180,3 +1180,330 @@ $("categoryTable").addEventListener(
 );
 
 
+// ========================================
+// LOAD ALL ORDERS
+// ========================================
+
+async function loadOrders() {
+  const data = await apiRequest(
+    "/orders/all"
+  );
+
+  orders = Array.isArray(data)
+    ? data
+    : data.orders || [];
+
+  renderOrders();
+  renderDashboard();
+}
+
+
+// ========================================
+// RENDER ORDERS
+// ========================================
+
+function renderOrders() {
+  const search = $("orderSearch")
+    .value.trim().toLowerCase();
+
+  const statusFilter =
+    $("orderStatusFilter").value;
+
+  const filtered = orders.filter(order => {
+    const searchableText = [
+      order.id,
+      order.customer?.name,
+      order.customer?.email
+    ].join(" ").toLowerCase();
+
+    return searchableText.includes(search) &&
+      (
+        !statusFilter ||
+        order.status === statusFilter
+      );
+  });
+
+  if (!filtered.length) {
+    $("orderList").innerHTML = `
+      <p class="empty-state">
+        No orders found.
+      </p>
+    `;
+
+    return;
+  }
+
+  $("orderList").innerHTML =
+    filtered.map(order => {
+
+      const items = (order.items || [])
+        .map(item => `
+          <div class="order-item">
+
+            <span>
+              ${Number(item.quantity)} ×
+              ${escapeHTML(item.dish_name || "Dish")}
+            </span>
+
+            <strong>
+              ${formatMoney(
+                item.subtotal ??
+                item.quantity * item.unit_price
+              )}
+            </strong>
+
+          </div>
+        `).join("");
+
+      const nextStatuses =
+        TRANSITIONS[order.status] || [];
+
+      const buttons = nextStatuses.map(status => `
+        <button
+          class="btn ${
+            status === "cancelled"
+              ? "danger"
+              : "primary"
+          }"
+          data-order-id="${Number(order.id)}"
+          data-status="${status}">
+
+          ${STATUS_LABELS[status]}
+
+        </button>
+      `).join("");
+
+      return `
+        <article class="order-card">
+
+          <div class="order-header">
+
+            <div>
+              <h3>
+                Order #${Number(order.id)}
+              </h3>
+
+              <p>
+                ${escapeHTML(formatDate(order.created_at))}
+                ·
+                ${escapeHTML(order.order_type || "")}
+              </p>
+            </div>
+
+            <span class="status ${escapeHTML(order.status)}">
+              ${escapeHTML(order.status)}
+            </span>
+
+          </div>
+
+          <div class="customer-info">
+
+            <strong>
+              ${escapeHTML(
+                order.customer?.name || "Customer"
+              )}
+            </strong>
+
+            <span>
+              ${escapeHTML(
+                order.customer?.email || ""
+              )}
+            </span>
+
+          </div>
+
+          <div>
+            ${items || "<p>No items</p>"}
+          </div>
+
+          <div class="order-total">
+
+            <span>Total</span>
+
+            <span>
+              ${formatMoney(order.total_price)}
+            </span>
+
+          </div>
+
+          <div class="order-actions">
+
+            ${
+              buttons ||
+              '<span class="status">No further actions</span>'
+            }
+
+          </div>
+
+        </article>
+      `;
+    }).join("");
+}
+
+
+// ========================================
+// UPDATE ORDER STATUS
+// ========================================
+
+async function updateOrderStatus(id, status) {
+  if (busy || !currentUser) return;
+
+  if (!["admin", "staff"].includes(
+    currentUser.role
+  )) {
+    return;
+  }
+
+  const order = orders.find(
+    item => item.id === id
+  );
+
+  if (!order) return;
+
+  const allowed =
+    TRANSITIONS[order.status] || [];
+
+  if (!allowed.includes(status)) {
+    notify("Invalid status transition.", true);
+
+    return;
+  }
+
+  if (status === "cancelled") {
+    const confirmed = window.confirm(
+      `Cancel order #${id}?`
+    );
+
+    if (!confirmed) return;
+  }
+
+  busy = true;
+
+  $("orderList")
+    .querySelectorAll("button")
+    .forEach(button => {
+      button.disabled = true;
+    });
+
+  try {
+    await apiRequest(
+      `/orders/${id}/status`,
+      "PATCH",
+      { status }
+    );
+
+    notify(`Order #${id} updated successfully.`);
+
+    await loadOrders();
+
+  } catch (error) {
+    notify(error.message, true);
+
+  } finally {
+    busy = false;
+
+    $("orderList")
+      .querySelectorAll("button")
+      .forEach(button => {
+        button.disabled = false;
+      });
+  }
+}
+
+
+// ========================================
+// ORDER EVENTS
+// ========================================
+
+$("orderList").addEventListener(
+  "click",
+  event => {
+    const button = event.target.closest(
+      "button[data-order-id]"
+    );
+
+    if (!button || busy) return;
+
+    updateOrderStatus(
+      Number(button.dataset.orderId),
+      button.dataset.status
+    );
+  }
+);
+
+$("orderSearch").oninput = renderOrders;
+
+$("orderStatusFilter").onchange =
+  renderOrders;
+
+$("refreshOrders").onclick = async () => {
+  if (busy) return;
+
+  try {
+    await loadOrders();
+
+    notify("Orders refreshed.");
+
+  } catch (error) {
+    notify(error.message, true);
+  }
+};
+
+
+// ========================================
+// CLOSE MODALS
+// ========================================
+
+document.querySelectorAll("[data-close]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      if (!busy) {
+        $(button.dataset.close).close();
+      }
+    });
+  });
+
+document.querySelectorAll("dialog")
+  .forEach(dialog => {
+    dialog.addEventListener("cancel", event => {
+      if (busy) {
+        event.preventDefault();
+      }
+    });
+  });
+
+
+// ========================================
+// LOGOUT
+// ========================================
+
+$("logoutBtn").onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+
+  currentUser = null;
+
+  window.location.href = "index.html";
+};
+
+window.addEventListener("storage", event => {
+  if (event.key === TOKEN_KEY) {
+    denyAccess(
+      "Your login session changed. Please reopen the dashboard."
+    );
+  }
+});
+
+
+// ========================================
+// INITIALIZE ADMIN DASHBOARD
+// ========================================
+
+async function initialize() {
+  const allowed = await checkAccess();
+
+  if (!allowed) return;
+
+  await showPage("dashboard");
+}
+
+initialize();
