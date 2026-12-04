@@ -801,3 +801,140 @@ $("dishForm").addEventListener(
 );
 
 
+// ========================================
+// DELETE DISH
+// ========================================
+
+async function deleteDish(id) {
+  if (!isAdmin() || busy) return;
+
+  const dish = dishes.find(
+    item => item.id === id
+  );
+
+  if (!dish) return;
+
+  const confirmed = window.confirm(
+    `Delete "${dish.name}" permanently?`
+  );
+
+  if (!confirmed) return;
+
+  busy = true;
+
+  try {
+    await apiRequest(
+      `/admin/dishes/${id}`,
+      "DELETE"
+    );
+
+    notify("Dish deleted successfully.");
+
+    await loadDishes();
+
+  } catch (error) {
+    notify(error.message, true);
+
+  } finally {
+    busy = false;
+  }
+}
+
+
+// ========================================
+// TOGGLE DISH AVAILABILITY
+// ========================================
+
+async function toggleDish(id) {
+  if (!isAdmin() || busy) return;
+
+  const dish = dishes.find(
+    item => item.id === id
+  );
+
+  if (!dish) return;
+
+  busy = true;
+
+  try {
+    await apiRequest(
+      `/admin/dishes/${id}/availability`,
+      "PATCH",
+      {
+        is_available: !dish.is_available
+      }
+    );
+
+    notify("Dish availability updated.");
+
+    await loadDishes();
+
+  } catch (error) {
+    notify(error.message, true);
+
+  } finally {
+    busy = false;
+  }
+}
+
+
+// ========================================
+// DISH EVENTS
+// ========================================
+
+$("addDishBtn").onclick = () => {
+  openDishModal();
+};
+
+$("dishTable").addEventListener(
+  "click",
+  event => {
+    const button = event.target.closest(
+      "button[data-action]"
+    );
+
+    if (!button || busy || !isAdmin()) {
+      return;
+    }
+
+    const id = Number(button.dataset.id);
+
+    switch (button.dataset.action) {
+      case "edit":
+        openDishModal(id);
+        break;
+
+      case "toggle":
+        toggleDish(id);
+        break;
+
+      case "delete":
+        deleteDish(id);
+        break;
+    }
+  }
+);
+
+$("dishSearch").oninput = renderDishes;
+
+$("dishCategoryFilter").onchange =
+  renderDishes;
+
+$("dishAvailabilityFilter").onchange =
+  renderDishes;
+
+$("refreshDishes").onclick = async () => {
+  if (busy || !isAdmin()) return;
+
+  try {
+    await loadCategories();
+    await loadDishes();
+
+    notify("Menu refreshed.");
+
+  } catch (error) {
+    notify(error.message, true);
+  }
+};
+
+
