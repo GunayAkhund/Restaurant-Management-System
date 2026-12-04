@@ -81,11 +81,9 @@ async function loadMenu() {
       c: dish.category.name === "Desserts"
         ? "Sweets"
         : dish.category.name,
-
-      img:
-        dish.image_url ||
-        MENU_IMAGES[dish.id] ||
-        ""
+      img: dish.image_url
+        ? new URL(dish.image_url, API_BASE_URL + "/").href
+        : MENU_IMAGES[dish.id] || ""
     }));
 
     if (!CATS.includes(cat)) {
