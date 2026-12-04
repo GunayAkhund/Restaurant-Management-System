@@ -1639,3 +1639,120 @@ $("confirmCancelBtn").addEventListener(
   }
 );
 
+// ==========================================
+// MANUAL REFRESH
+// ==========================================
+
+$("refreshBtn").addEventListener(
+  "click",
+  () => loadOrders(true)
+);
+
+// ==========================================
+// AUTOMATIC ORDER STATUS REFRESH
+// ==========================================
+
+function startAutoRefresh() {
+
+  clearInterval(refreshTimer);
+
+  refreshTimer = setInterval(() => {
+
+    if (
+      currentUser &&
+      !document.hidden &&
+      !loading &&
+      !cancelling &&
+      !$("cancelModal").open
+    ) {
+
+      loadOrders();
+    }
+
+  }, 30000);
+}
+
+document.addEventListener(
+  "visibilitychange",
+  () => {
+
+    if (
+      !document.hidden &&
+      currentUser &&
+      !$("cancelModal").open
+    ) {
+
+      loadOrders();
+    }
+  }
+);
+
+// ==========================================
+// LOGOUT
+// ==========================================
+
+$("logoutBtn").addEventListener(
+  "click",
+  () => {
+
+    localStorage.removeItem(TOKEN_KEY);
+
+    denyAccess("login");
+
+    window.location.href = "index.html";
+  }
+);
+
+// ==========================================
+// SESSION CHANGES IN OTHER TABS
+// ==========================================
+
+window.addEventListener(
+  "storage",
+  event => {
+
+    if (
+      event.key === TOKEN_KEY ||
+      event.key === null
+    ) {
+
+      denyAccess("login");
+
+      if (getToken()) {
+
+        window.location.reload();
+      }
+    }
+
+    if (event.key === LANG_KEY) {
+
+      lang = validLanguage(event.newValue)
+        ? event.newValue
+        : "en";
+
+      applyLanguage();
+    }
+  }
+);
+
+// ==========================================
+// INITIALIZE MY ORDERS PAGE
+// ==========================================
+
+async function initialize() {
+
+  applyLanguage();
+
+  const allowed = await checkAccess();
+
+  if (!allowed) return;
+
+  await loadOrders();
+
+  if (currentUser) {
+
+    startAutoRefresh();
+  }
+}
+
+initialize();
