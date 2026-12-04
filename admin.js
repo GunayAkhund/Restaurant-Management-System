@@ -451,3 +451,213 @@ function renderDashboard() {
 }
 
 
+// ========================================
+// LOAD CATEGORIES
+// ========================================
+
+async function loadCategories() {
+  const data = await apiRequest(
+    "/menu/categories"
+  );
+
+  categories = Array.isArray(data)
+    ? data
+    : data.categories || [];
+
+  renderCategories();
+  updateCategoryOptions();
+}
+
+function updateCategoryOptions() {
+  const filter = $("dishCategoryFilter");
+
+  const previousValue = filter.value;
+
+  const options = categories.map(category => `
+    <option value="${Number(category.id)}">
+      ${escapeHTML(category.name)}
+    </option>
+  `).join("");
+
+  $("dishCategory").innerHTML = `
+    <option value="">Select category</option>
+    ${options}
+  `;
+
+  filter.innerHTML = `
+    <option value="">All categories</option>
+    ${options}
+  `;
+
+  filter.value = previousValue;
+
+  if (filter.selectedIndex === -1) {
+    filter.value = "";
+  }
+}
+
+
+// ========================================
+// LOAD DISHES
+// ========================================
+
+async function loadDishes() {
+  if (!isAdmin()) return;
+
+  const data = await apiRequest(
+    "/admin/dishes"
+  );
+
+  dishes = Array.isArray(data)
+    ? data
+    : data.dishes || [];
+
+  renderDishes();
+  renderDashboard();
+}
+
+
+// ========================================
+// RENDER DISH TABLE
+// ========================================
+
+function renderDishes() {
+  const search = $("dishSearch")
+    .value.trim().toLowerCase();
+
+  const categoryFilter =
+    $("dishCategoryFilter").value;
+
+  const availabilityFilter =
+    $("dishAvailabilityFilter").value;
+
+  const filtered = dishes.filter(dish => {
+    const matchesSearch =
+      dish.name.toLowerCase().includes(search);
+
+    const matchesCategory =
+      !categoryFilter ||
+      String(dish.category?.id) === categoryFilter;
+
+    const matchesAvailability =
+      !availabilityFilter ||
+      String(dish.is_available) === availabilityFilter;
+
+    return matchesSearch &&
+      matchesCategory &&
+      matchesAvailability;
+  });
+
+  if (!filtered.length) {
+    $("dishTable").innerHTML = `
+      <tr>
+        <td colspan="5" class="empty-state">
+          No dishes found.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  $("dishTable").innerHTML = filtered.map(dish => {
+    const image = safeImage(
+      dish.image_url || MENU_IMAGES[dish.id]
+    );
+
+    const imageHTML = image
+      ? `<img src="${escapeHTML(image)}"
+              alt="${escapeHTML(dish.name)}"
+              loading="lazy">`
+      : `<div class="dish-placeholder">No image</div>`;
+
+    return `
+      <tr>
+
+        <td>
+          <div class="dish-info">
+
+            ${imageHTML}
+
+            <div>
+              <strong>
+                ${escapeHTML(dish.name)}
+              </strong>
+
+              <p>
+                ${escapeHTML(dish.description || "")}
+              </p>
+            </div>
+
+          </div>
+        </td>
+
+        <td>
+          ${escapeHTML(dish.category?.name || "—")}
+        </td>
+
+        <td>
+          ${formatMoney(dish.price)}
+        </td>
+
+        <td>
+          <span class="status ${
+            dish.is_available
+              ? "available"
+              : "unavailable"
+          }">
+            ${
+              dish.is_available
+                ? "Available"
+                : "Unavailable"
+            }
+          </span>
+        </td>
+
+        <td>
+          <div class="actions">
+
+            <button class="btn secondary small"
+                    data-action="edit"
+                    data-id="${Number(dish.id)}">
+              Edit
+            </button>
+
+            <button class="btn secondary small"
+                    data-action="toggle"
+                    data-id="${Number(dish.id)}">
+              ${
+                dish.is_available
+                  ? "Disable"
+                  : "Enable"
+              }
+            </button>
+
+            <button class="btn danger small"
+                    data-action="delete"
+                    data-id="${Number(dish.id)}">
+              Delete
+            </button>
+
+          </div>
+        </td>
+
+      </tr>
+    `;
+  }).join("");
+
+  $("dishTable").querySelectorAll("img")
+    .forEach(img => {
+      img.addEventListener("error", () => {
+        const placeholder =
+          document.createElement("div");
+
+        placeholder.className = "dish-placeholder";
+        placeholder.textContent = "No image";
+
+        img.replaceWith(placeholder);
+      });
+    });
+}
+
+
