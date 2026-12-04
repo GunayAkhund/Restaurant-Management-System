@@ -938,3 +938,245 @@ $("refreshDishes").onclick = async () => {
 };
 
 
+// ========================================
+// RENDER CATEGORIES
+// ========================================
+
+function renderCategories() {
+  if (!categories.length) {
+    $("categoryTable").innerHTML = `
+      <tr>
+        <td colspan="4" class="empty-state">
+          No categories found.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  $("categoryTable").innerHTML =
+    categories.map(category => `
+      <tr>
+
+        <td>
+          ${Number(category.id)}
+        </td>
+
+        <td>
+          <strong>
+            ${escapeHTML(category.name)}
+          </strong>
+        </td>
+
+        <td>
+          ${escapeHTML(category.description || "—")}
+        </td>
+
+        <td>
+          <div class="actions">
+
+            <button class="btn secondary small"
+                    data-action="edit"
+                    data-id="${Number(category.id)}">
+              Edit
+            </button>
+
+            <button class="btn danger small"
+                    data-action="delete"
+                    data-id="${Number(category.id)}">
+              Delete
+            </button>
+
+          </div>
+        </td>
+
+      </tr>
+    `).join("");
+}
+
+
+// ========================================
+// OPEN CATEGORY MODAL
+// ========================================
+
+function openCategoryModal(id = null) {
+  if (!isAdmin() || busy) return;
+
+  $("categoryForm").reset();
+
+  $("categoryError").textContent = "";
+  $("categoryId").value = "";
+
+  $("categoryModalTitle").textContent =
+    id === null
+      ? "Add category"
+      : "Edit category";
+
+  if (id !== null) {
+    const category = categories.find(
+      item => item.id === id
+    );
+
+    if (!category) return;
+
+    $("categoryId").value = category.id;
+
+    $("categoryName").value =
+      category.name;
+
+    $("categoryDescription").value =
+      category.description || "";
+  }
+
+  $("categoryModal").showModal();
+}
+
+
+// ========================================
+// CREATE OR UPDATE CATEGORY
+// ========================================
+
+$("categoryForm").addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    if (!isAdmin() || busy) return;
+
+    const id = $("categoryId").value;
+
+    const body = {
+      name: $("categoryName").value.trim(),
+
+      description:
+        $("categoryDescription").value.trim()
+    };
+
+    if (!body.name) {
+      $("categoryError").textContent =
+        "Category name is required.";
+
+      return;
+    }
+
+    busy = true;
+
+    const submitButton =
+      event.currentTarget.querySelector(
+        'button[type="submit"]'
+      );
+
+    submitButton.disabled = true;
+
+    $("categoryError").textContent = "";
+
+    try {
+      await apiRequest(
+        id
+          ? `/admin/categories/${id}`
+          : "/admin/categories",
+
+        id ? "PUT" : "POST",
+
+        body
+      );
+
+      $("categoryModal").close();
+
+      notify(
+        id
+          ? "Category updated successfully."
+          : "Category created successfully."
+      );
+
+      await loadCategories();
+
+    } catch (error) {
+      if ($("categoryModal").open) {
+        $("categoryError").textContent =
+          error.message;
+      } else {
+        notify(error.message, true);
+      }
+
+    } finally {
+      busy = false;
+      submitButton.disabled = false;
+    }
+  }
+);
+
+
+// ========================================
+// DELETE CATEGORY
+// ========================================
+
+async function deleteCategory(id) {
+  if (!isAdmin() || busy) return;
+
+  const category = categories.find(
+    item => item.id === id
+  );
+
+  if (!category) return;
+
+  const confirmed = window.confirm(
+    `Delete category "${category.name}"?`
+  );
+
+  if (!confirmed) return;
+
+  busy = true;
+
+  try {
+    await apiRequest(
+      `/admin/categories/${id}`,
+      "DELETE"
+    );
+
+    notify("Category deleted successfully.");
+
+    await loadCategories();
+
+  } catch (error) {
+    notify(error.message, true);
+
+  } finally {
+    busy = false;
+  }
+}
+
+
+// ========================================
+// CATEGORY EVENTS
+// ========================================
+
+$("addCategoryBtn").onclick = () => {
+  openCategoryModal();
+};
+
+$("categoryTable").addEventListener(
+  "click",
+  event => {
+    const button = event.target.closest(
+      "button[data-action]"
+    );
+
+    if (!button || busy || !isAdmin()) {
+      return;
+    }
+
+    const id = Number(button.dataset.id);
+
+    if (button.dataset.action === "edit") {
+      openCategoryModal(id);
+    }
+
+    if (button.dataset.action === "delete") {
+      deleteCategory(id);
+    }
+  }
+);
+
+
