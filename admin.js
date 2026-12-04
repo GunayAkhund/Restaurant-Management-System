@@ -304,3 +304,150 @@ async function checkAccess() {
 }
 
 
+// ========================================
+// NAVIGATION
+// ========================================
+
+const PAGE_TITLES = {
+  dashboard: "Dashboard",
+  dishes: "Dishes",
+  categories: "Categories",
+  orders: "Orders"
+};
+
+async function showPage(page) {
+  if (!currentUser) return;
+
+  if (!Object.hasOwn(PAGE_TITLES, page)) {
+    return;
+  }
+
+  if (
+    ["dishes", "categories"].includes(page) &&
+    !isAdmin()
+  ) {
+    notify("Administrator access required.", true);
+
+    return;
+  }
+
+  document.querySelectorAll(".page")
+    .forEach(section => {
+      section.hidden = section.id !== page;
+    });
+
+  document.querySelectorAll(".nav-btn")
+    .forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.page === page
+      );
+    });
+
+  $("pageTitle").textContent =
+    PAGE_TITLES[page];
+
+  try {
+    if (page === "dashboard") {
+      await loadDashboard();
+    }
+
+    if (page === "dishes") {
+      await loadCategories();
+      await loadDishes();
+    }
+
+    if (page === "categories") {
+      await loadCategories();
+    }
+
+    if (page === "orders") {
+      await loadOrders();
+    }
+
+  } catch (error) {
+    notify(error.message, true);
+  }
+}
+
+document.querySelectorAll("[data-page]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      showPage(button.dataset.page);
+    });
+  });
+
+document.querySelectorAll("[data-go]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      showPage(button.dataset.go);
+    });
+  });
+
+
+// ========================================
+// DASHBOARD
+// ========================================
+
+async function loadDashboard() {
+  await loadOrders();
+
+  if (isAdmin()) {
+    await loadDishes();
+  }
+
+  renderDashboard();
+}
+
+function renderDashboard() {
+  $("dishCount").textContent =
+    dishes.length;
+
+  $("availableCount").textContent =
+    dishes.filter(dish => dish.is_available)
+      .length;
+
+  $("orderCount").textContent =
+    orders.length;
+
+  $("pendingCount").textContent =
+    orders.filter(order =>
+      order.status === "pending"
+    ).length;
+
+  const recent = orders.slice(0, 5);
+
+  if (!recent.length) {
+    $("recentOrders").innerHTML = `
+      <p class="empty-state">
+        No orders yet.
+      </p>
+    `;
+
+    return;
+  }
+
+  $("recentOrders").innerHTML = recent.map(order => `
+    <div class="recent-order">
+
+      <div>
+        <strong>Order #${Number(order.id)}</strong>
+
+        <p>
+          ${escapeHTML(order.customer?.name || "Customer")}
+        </p>
+      </div>
+
+      <span class="status ${escapeHTML(order.status)}">
+        ${escapeHTML(order.status)}
+      </span>
+
+      <strong>
+        ${formatMoney(order.total_price)}
+      </strong>
+
+    </div>
+  `).join("");
+}
+
+
