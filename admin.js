@@ -661,3 +661,143 @@ function renderDishes() {
 }
 
 
+// ========================================
+// OPEN DISH MODAL
+// ========================================
+
+function openDishModal(id = null) {
+  if (!isAdmin() || busy) return;
+
+  $("dishForm").reset();
+  $("dishError").textContent = "";
+  $("dishId").value = "";
+
+  $("dishAvailable").checked = true;
+
+  $("dishModalTitle").textContent =
+    id === null ? "Add dish" : "Edit dish";
+
+  if (id !== null) {
+    const dish = dishes.find(
+      item => item.id === id
+    );
+
+    if (!dish) return;
+
+    $("dishId").value = dish.id;
+    $("dishName").value = dish.name;
+    $("dishDescription").value =
+      dish.description || "";
+
+    $("dishPrice").value = dish.price;
+
+    $("dishCategory").value =
+      dish.category?.id || "";
+
+    $("dishImage").value =
+      dish.image_url || MENU_IMAGES[dish.id] || "";
+
+    $("dishAvailable").checked =
+      dish.is_available;
+  }
+
+  $("dishModal").showModal();
+}
+
+
+// ========================================
+// CREATE OR UPDATE DISH
+// ========================================
+
+$("dishForm").addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    if (!isAdmin() || busy) return;
+
+    const id = $("dishId").value;
+
+    const body = {
+      name: $("dishName").value.trim(),
+
+      description:
+        $("dishDescription").value.trim(),
+
+      price: Number($("dishPrice").value),
+
+      category_id:
+        Number($("dishCategory").value),
+
+      image_url:
+        $("dishImage").value.trim() || null,
+
+      is_available:
+        $("dishAvailable").checked
+    };
+
+    if (!body.name ||
+        !Number.isFinite(body.price) ||
+        body.price <= 0 ||
+        !Number.isInteger(body.category_id) ||
+        body.category_id <= 0) {
+
+      $("dishError").textContent =
+        "Enter a valid name, price and category.";
+
+      return;
+    }
+
+    if (body.image_url &&
+        !safeImage(body.image_url)) {
+
+      $("dishError").textContent =
+        "Enter a valid HTTP image URL or local path.";
+
+      return;
+    }
+
+    busy = true;
+
+    const submitButton =
+      event.currentTarget.querySelector(
+        'button[type="submit"]'
+      );
+
+    submitButton.disabled = true;
+
+    $("dishError").textContent = "";
+
+    try {
+      await apiRequest(
+        id ? `/admin/dishes/${id}` : "/admin/dishes",
+        id ? "PUT" : "POST",
+        body
+      );
+
+      $("dishModal").close();
+
+      notify(
+        id
+          ? "Dish updated successfully."
+          : "Dish created successfully."
+      );
+
+      await loadDishes();
+
+    } catch (error) {
+      if ($("dishModal").open) {
+        $("dishError").textContent =
+          error.message;
+      } else {
+        notify(error.message, true);
+      }
+
+    } finally {
+      busy = false;
+      submitButton.disabled = false;
+    }
+  }
+);
+
+
