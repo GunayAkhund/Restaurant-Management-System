@@ -3,6 +3,7 @@ const API = `${API_BASE_URL}/api`;
 const WHATSAPP_NUMBER = "994500000000";
 
 let MENU = [];
+let CATS = ["All"];
 
 const MENU_IMAGES = {
   1: "images/Feijoada.jpeg",
@@ -19,31 +20,75 @@ const MENU_IMAGES = {
   12: "images/Água de Coco.jpeg"
 };
 
-// BACKEND MENU
+// ==========================================
+// BACKEND MENU AND DYNAMIC CATEGORIES
+// ==========================================
 
 async function loadMenu() {
   try {
-    const response = await fetch(`${API}/menu/dishes`);
+    const [dishesResponse, categoriesResponse] =
+      await Promise.all([
+        fetch(`${API}/menu/dishes`, {
+          cache: "no-store"
+        }),
 
-    if (!response.ok) {
+        fetch(`${API}/menu/categories`, {
+          cache: "no-store"
+        })
+      ]);
+
+    if (!dishesResponse.ok || !categoriesResponse.ok) {
       throw new Error("Could not load menu");
     }
 
-    const dishes = await response.json();
+    const dishes = await dishesResponse.json();
+    const categories = await categoriesResponse.json();
+
+    const categoryNames = categories.map(category =>
+      category.name === "Desserts"
+        ? "Sweets"
+        : category.name
+    );
+
+    const preferredOrder = [
+      "Mains",
+      "Snacks",
+      "Sweets",
+      "Drinks"
+    ];
+
+    CATS = [
+      "All",
+
+      ...preferredOrder.filter(name =>
+        categoryNames.includes(name)
+      ),
+
+      ...categoryNames.filter(name =>
+        !preferredOrder.includes(name) &&
+        name !== "All"
+      )
+    ];
+
+    CATS = [...new Set(CATS)];
 
     MENU = dishes.map(dish => ({
       id: dish.id,
       n: dish.name,
       d: dish.description,
       p: Number(dish.price),
+
       c: dish.category.name === "Desserts"
         ? "Sweets"
         : dish.category.name,
-      // img: MENU_IMAGES[dish.id] || dish.image_url
       img: dish.image_url
-  ? (dish.image_url.startsWith("http") ? dish.image_url : API_BASE_URL + dish.image_url)
-  : MENU_IMAGES[dish.id]
+        ? new URL(dish.image_url, API_BASE_URL + "/").href
+        : MENU_IMAGES[dish.id] || ""
     }));
+
+    if (!CATS.includes(cat)) {
+      cat = "All";
+    }
 
     tabs();
     grid();
@@ -55,7 +100,9 @@ async function loadMenu() {
   }
 }
 
+// ==========================================
 // TRANSLATIONS
+// ==========================================
 
 const I = {
   en: {
@@ -63,55 +110,87 @@ const I = {
     nc: "Contact",
     ns: "Our story",
     cart: "Cart",
+
     h1: "Sabor do Brasil, at your table.",
+
     hp: "Slow-cooked feijoada, fresh moqueca and warm pão de queijo. Order for pickup or delivery.",
+
     order: "Order now",
+
     s1: "Free delivery over R$ 120",
     s2: "Cooked fresh daily",
     s3: "Open 11:00 – 23:00",
+
     mt: "Today's menu",
+
     ms: "Classic dishes from across Brazil. Add to your cart and check out in a minute.",
+
     cat_All: "All",
     cat_Mains: "Mains",
     cat_Snacks: "Snacks",
     cat_Sweets: "Sweets",
     cat_Drinks: "Drinks",
+
     add: "Add to cart",
+
     empty: "Your cart is empty. Pick something from the menu.",
+
     added: "{n} added to cart",
+
     placed: "Order placed. Obrigado!",
+
     invalid: "Add your name, a valid email and a message",
+
     sent: "Message sent. We'll reply within one business day.",
+
     contactUnavailable: "Online messaging is not connected yet. Please contact us by email.",
+
     cart_h: "Your cart",
     total: "Total",
     checkout: "Place order",
+
     ch: "Contact Comida",
+
     cc: "Call center",
     cc_s: "Orders and questions, daily 09:00–23:00",
+
     em: "Email",
     em_s: "We reply within one business day",
+
     rs: "Restaurant",
     rs_s: "Open daily 11:00–23:00",
+
     mh: "Send us a message",
+
     ph_n: "Your name",
     ph_e: "Your email",
     ph_m: "How can we help?",
+
     send: "Send message",
+
     gm: "Open in Google Maps",
+
     st_h: "Food made the way<br>Brazilian families cook it.",
+
     st_p1: "Comida started as a Sunday table: black beans simmering since morning, cousins arguing over the last coxinha.",
+
     st_p2: "We cook in small batches with ingredients from Brazilian growers and local farms, and we pack everything to arrive hot.",
+
     cap1: "The main dining hall",
     cap2: "Under the chandeliers",
     cap3: "The red room",
+
     tc: "Contact – Comida",
     th: "Comida – Brazilian kitchen",
+
     al_cart: "Open cart",
     al_close: "Close cart",
     al_lang: "Language",
+
     loginRequired: "Please log in first.",
+
     menuError: "Could not load the menu.",
+
     orderError: "Could not place your order."
   },
 
@@ -120,68 +199,111 @@ const I = {
     nc: "Contato",
     ns: "Nossa história",
     cart: "Carrinho",
+
     h1: "Sabor do Brasil, na sua mesa.",
+
     hp: "Feijoada de cozimento lento, moqueca fresca e pão de queijo quentinho. Peça para retirar ou receber em casa.",
+
     order: "Peça agora",
+
     s1: "Entrega grátis acima de R$ 120",
     s2: "Feito na hora, todos os dias",
     s3: "Aberto das 11:00 às 23:00",
+
     mt: "Cardápio de hoje",
+
     ms: "Pratos clássicos de todo o Brasil. Adicione ao carrinho e finalize em um minuto.",
+
     cat_All: "Todos",
     cat_Mains: "Pratos principais",
     cat_Snacks: "Petiscos",
     cat_Sweets: "Doces",
     cat_Drinks: "Bebidas",
+
     add: "Adicionar",
+
     empty: "Seu carrinho está vazio. Escolha algo no cardápio.",
+
     added: "{n} adicionado ao carrinho",
+
     placed: "Pedido feito. Obrigado!",
+
     invalid: "Informe seu nome, um e-mail válido e uma mensagem",
+
     sent: "Mensagem enviada. Respondemos em até um dia útil.",
+
     contactUnavailable: "O envio de mensagens ainda não está conectado. Entre em contato por e-mail.",
+
     cart_h: "Seu carrinho",
     total: "Total",
     checkout: "Finalizar pedido",
+
     ch: "Fale com a Comida",
+
     cc: "Central de atendimento",
     cc_s: "Pedidos e dúvidas, todos os dias das 09:00 às 23:00",
+
     em: "E-mail",
     em_s: "Respondemos em até um dia útil",
+
     rs: "Restaurante",
     rs_s: "Aberto todos os dias das 11:00 às 23:00",
+
     mh: "Envie uma mensagem",
+
     ph_n: "Seu nome",
     ph_e: "Seu e-mail",
     ph_m: "Como podemos ajudar?",
+
     send: "Enviar mensagem",
+
     gm: "Abrir no Google Maps",
+
     st_h: "Comida feita como as famílias<br>brasileiras cozinham.",
+
     st_p1: "A Comida nasceu numa mesa de domingo: feijão preto no fogo desde cedo, primos disputando a última coxinha.",
+
     st_p2: "Cozinhamos em pequenos lotes com ingredientes de produtores brasileiros e fazendas locais, e embalamos tudo para chegar quente.",
+
     cap1: "O salão principal",
     cap2: "Sob os lustres",
     cap3: "A sala vermelha",
+
     tc: "Contato – Comida",
     th: "Comida – Cozinha brasileira",
+
     al_cart: "Abrir carrinho",
     al_close: "Fechar carrinho",
     al_lang: "Idioma",
+
     loginRequired: "Faça login primeiro.",
+
     menuError: "Não foi possível carregar o cardápio.",
+
     orderError: "Não foi possível realizar o pedido.",
 
     d1: "Feijão preto cozido lentamente com carne de porco, servido com arroz, couve e laranja.",
+
     d2: "Ensopado de peixe com leite de coco, azeite de dendê, pimentões e coentro.",
+
     d3: "Picanha grelhada com farofa, vinagrete e batata frita.",
+
     d4: "Pão de queijo quentinho, crocante por fora e macio por dentro.",
+
     d5: "Frango desfiado em massa dourada frita com catupiry.",
+
     d6: "Pastéis crocantes recheados com queijo ou carne.",
+
     d7: "Trufas de chocolate passadas no granulado.",
+
     d8: "Açaí com banana, granola e mel.",
+
     d9: "Pudim cremoso de leite condensado com calda de caramelo.",
+
     d10: "Cachaça, limão e açúcar com gelo.",
+
     d11: "O refrigerante favorito do Brasil, bem gelado.",
+
     d12: "Água de coco fresca, servida no próprio coco."
   },
 
@@ -190,73 +312,118 @@ const I = {
     nc: "Contact",
     ns: "Notre histoire",
     cart: "Panier",
+
     h1: "Sabor do Brasil, à votre table.",
+
     hp: "Feijoada mijotée lentement, moqueca fraîche et pão de queijo tout chaud. Commandez à emporter ou en livraison.",
+
     order: "Commander",
+
     s1: "Livraison offerte dès R$ 120",
     s2: "Cuisiné frais chaque jour",
     s3: "Ouvert de 11h00 à 23h00",
+
     mt: "Le menu du jour",
+
     ms: "Des plats classiques de tout le Brésil. Ajoutez au panier et commandez en une minute.",
+
     cat_All: "Tout",
     cat_Mains: "Plats",
     cat_Snacks: "En-cas",
     cat_Sweets: "Desserts",
     cat_Drinks: "Boissons",
+
     add: "Ajouter",
+
     empty: "Votre panier est vide. Choisissez un plat dans le menu.",
+
     added: "{n} ajouté au panier",
+
     placed: "Commande passée. Obrigado !",
+
     invalid: "Indiquez votre nom, un e-mail valide et un message",
+
     sent: "Message envoyé. Nous répondons sous un jour ouvré.",
+
     contactUnavailable: "La messagerie en ligne n'est pas encore connectée. Contactez-nous par e-mail.",
+
     cart_h: "Votre panier",
     total: "Total",
     checkout: "Passer la commande",
+
     ch: "Contactez Comida",
+
     cc: "Service client",
     cc_s: "Commandes et questions, tous les jours de 09h00 à 23h00",
+
     em: "E-mail",
     em_s: "Réponse sous un jour ouvré",
+
     rs: "Restaurant",
     rs_s: "Ouvert tous les jours de 11h00 à 23h00",
+
     mh: "Envoyez-nous un message",
+
     ph_n: "Votre nom",
     ph_e: "Votre e-mail",
     ph_m: "Comment pouvons-nous vous aider ?",
+
     send: "Envoyer le message",
+
     gm: "Ouvrir dans Google Maps",
+
     st_h: "Une cuisine comme la font<br>les familles brésiliennes.",
+
     st_p1: "Comida est née d'une table de dimanche : haricots noirs qui mijotent depuis le matin, des cousins qui se disputent la dernière coxinha.",
+
     st_p2: "Nous cuisinons en petites quantités avec des produits de producteurs brésiliens et de fermes locales, et tout est emballé pour arriver chaud.",
+
     cap1: "La salle principale",
     cap2: "Sous les lustres",
     cap3: "La salle rouge",
+
     tc: "Contact – Comida",
     th: "Comida – Cuisine brésilienne",
+
     al_cart: "Ouvrir le panier",
     al_close: "Fermer le panier",
     al_lang: "Langue",
+
     loginRequired: "Connectez-vous d'abord.",
+
     menuError: "Impossible de charger le menu.",
+
     orderError: "Impossible de passer la commande.",
 
     d1: "Haricots noirs mijotés avec du porc, servis avec riz, chou vert et orange.",
+
     d2: "Ragoût de poisson au lait de coco, huile de palme, poivrons et coriandre.",
+
     d3: "Picanha grillée avec farofa, vinaigrette et frites.",
+
     d4: "Petits pains au fromage tout chauds, croustillants dehors et moelleux dedans.",
+
     d5: "Poulet effiloché en pâte dorée frite, au catupiry.",
+
     d6: "Chaussons croustillants garnis de fromage ou de bœuf.",
+
     d7: "Truffes au chocolat roulées dans des vermicelles.",
+
     d8: "Açaí avec banane, granola et miel.",
+
     d9: "Flan soyeux au lait concentré et caramel.",
+
     d10: "Cachaça, citron vert et sucre sur glace.",
+
     d11: "Le soda préféré des Brésiliens, bien frais.",
+
     d12: "Eau de coco fraîche, servie dans la noix de coco."
   }
 };
 
+// ==========================================
 // ACCOUNT TRANSLATIONS
+// ==========================================
 
 const AUTH = {
   en: {
@@ -329,7 +496,9 @@ const AUTH = {
   }
 };
 
+// ==========================================
 // GLOBAL VARIABLES
+// ==========================================
 
 let lang = null;
 let cat = "All";
@@ -338,8 +507,6 @@ let ordering = false;
 
 let currentUser = null;
 let authBusy = false;
-let userOrders = [];
-let ordersState = "";
 
 const $ = id => document.getElementById(id);
 
@@ -348,14 +515,6 @@ const t = k =>
 
 const at = k =>
   (AUTH[lang] || AUTH.en)[k];
-
-const CATS = [
-  "All",
-  "Mains",
-  "Snacks",
-  "Sweets",
-  "Drinks"
-];
 
 const fmt = v =>
   "R$ " + Number(v).toFixed(2).replace(".", ",");
@@ -369,7 +528,9 @@ function escapeHTML(value) {
     .replace(/'/g, "&#39;");
 }
 
+// ==========================================
 // LANGUAGE SYSTEM
+// ==========================================
 
 function setTitle() {
   document.title = t(
@@ -419,7 +580,8 @@ function syncLangUI() {
   $("langflag").innerHTML =
     cur.querySelector(".fl").innerHTML;
 
-  $("langcode").textContent = lang.toUpperCase();
+  $("langcode").textContent =
+    lang.toUpperCase();
 
   document.querySelectorAll("#langlist li").forEach(li => {
     li.setAttribute(
@@ -429,20 +591,24 @@ function syncLangUI() {
   });
 }
 
-// MENU CATEGORIES
+// ==========================================
+// DYNAMIC MENU CATEGORIES
+// ==========================================
 
 function tabs() {
   $("tabs").innerHTML = CATS.map(c => `
     <button
       class="tab"
       aria-pressed="${c === cat}"
-      data-c="${c}">
-      ${t("cat_" + c)}
+      data-c="${escapeHTML(c)}">
+      ${escapeHTML(t("cat_" + c) || c)}
     </button>
   `).join("");
 }
 
+// ==========================================
 // MENU CARDS
+// ==========================================
 
 function grid() {
   $("grid").innerHTML = MENU
@@ -471,17 +637,23 @@ function grid() {
               ${fmt(m.p)}
             </span>
 
-            <button class="add" data-id="${m.id}">
+            <button
+              class="add"
+              data-id="${m.id}">
               ${t("add")}
             </button>
 
           </div>
+
         </div>
+
       </article>
     `).join("");
 }
 
+// ==========================================
 // SHOPPING CART
+// ==========================================
 
 function render() {
   const ids = Object.keys(cart).filter(id =>
@@ -492,6 +664,7 @@ function render() {
   let total = 0;
 
   $("items").innerHTML = ids.length
+
     ? ids.map(id => {
 
         const m = MENU.find(x => x.id == id);
@@ -530,6 +703,7 @@ function render() {
               </button>
 
             </div>
+
           </div>
         `;
 
@@ -538,11 +712,15 @@ function render() {
     : `<p class="empty">${t("empty")}</p>`;
 
   $("count").textContent = n;
+
   $("total").textContent = fmt(total);
+
   $("checkout").disabled = !n || ordering;
 }
 
+// ==========================================
 // NOTIFICATIONS
+// ==========================================
 
 let tt;
 
@@ -550,6 +728,7 @@ function toast(s) {
   const e = $("toast");
 
   e.textContent = s;
+
   e.classList.add("on");
 
   clearTimeout(tt);
@@ -559,7 +738,9 @@ function toast(s) {
   }, 1800);
 }
 
+// ==========================================
 // CART EVENTS
+// ==========================================
 
 const open = v =>
   document.body.classList.toggle("open", v);
@@ -567,8 +748,9 @@ const open = v =>
 $("tabs").onclick = e => {
   const c = e.target.dataset.c;
 
-  if (c) {
+  if (c && CATS.includes(c)) {
     cat = c;
+
     tabs();
     grid();
   }
@@ -627,7 +809,9 @@ document.onkeydown = e => {
   }
 };
 
+// ==========================================
 // BACKEND REGISTRATION
+// ==========================================
 
 async function registerUser(name, email, password) {
 
@@ -650,14 +834,18 @@ async function registerUser(name, email, password) {
 
   if (!response.ok) {
     throw new Error(
-      data.error || data.message || "Registration failed"
+      data.error ||
+      data.message ||
+      "Registration failed"
     );
   }
 
   return data;
 }
 
+// ==========================================
 // BACKEND LOGIN
+// ==========================================
 
 async function loginUser(email, password) {
 
@@ -679,7 +867,9 @@ async function loginUser(email, password) {
 
   if (!response.ok) {
     throw new Error(
-      data.error || data.message || "Login failed"
+      data.error ||
+      data.message ||
+      "Login failed"
     );
   }
 
@@ -695,7 +885,9 @@ async function loginUser(email, password) {
   return data;
 }
 
+// ==========================================
 // LOGOUT
+// ==========================================
 
 function logoutUser() {
 
@@ -703,14 +895,12 @@ function logoutUser() {
 
   currentUser = null;
 
-  userOrders = [];
-
-  ordersState = "";
-
   updateAuthUI();
 }
 
+// ==========================================
 // GET CURRENT USER
+// ==========================================
 
 async function getCurrentUser() {
 
@@ -756,7 +946,9 @@ async function getCurrentUser() {
   return data.user || data;
 }
 
+// ==========================================
 // BACKEND ORDER
+// ==========================================
 
 async function placeOrder(cart, orderType) {
 
@@ -808,14 +1000,18 @@ async function placeOrder(cart, orderType) {
 
   if (!response.ok) {
     throw new Error(
-      data.error || data.message || t("orderError")
+      data.error ||
+      data.message ||
+      t("orderError")
     );
   }
 
   return data;
 }
 
+// ==========================================
 // WHATSAPP AND BACKEND CHECKOUT
+// ==========================================
 
 $("checkout").onclick = async () => {
 
@@ -873,7 +1069,8 @@ $("checkout").onclick = async () => {
 
     console.log("Order saved:", result);
 
-    const orderId = result.order?.id || result.id;
+    const orderId =
+      result.order?.id || result.id;
 
     const backendTotal =
       result.order?.total_price ??
@@ -931,7 +1128,9 @@ $("checkout").onclick = async () => {
   }
 };
 
+// ==========================================
 // CONTACT FORM
+// ==========================================
 
 $("send").onclick = () => {
 
@@ -951,7 +1150,9 @@ $("send").onclick = () => {
   toast(t("contactUnavailable"));
 };
 
+// ==========================================
 // NAVIGATION
+// ==========================================
 
 function route() {
 
@@ -981,7 +1182,9 @@ function route() {
 
 addEventListener("hashchange", route);
 
+// ==========================================
 // IMAGE CAROUSEL
+// ==========================================
 
 (function () {
 
@@ -1085,7 +1288,9 @@ addEventListener("hashchange", route);
 
 })();
 
+// ==========================================
 // SAVED LANGUAGE
+// ==========================================
 
 try {
 
@@ -1115,7 +1320,9 @@ $("lang").onchange = () => {
   applyLang();
 };
 
+// ==========================================
 // LANGUAGE DROPDOWN
+// ==========================================
 
 $("langbtn").onclick = e => {
 
@@ -1154,7 +1361,9 @@ document.addEventListener("click", () => {
   );
 });
 
+// ==========================================
 // LOGIN, REGISTRATION AND ACCOUNT SYSTEM
+// ==========================================
 
 const authModal = $("authModal");
 
@@ -1162,7 +1371,9 @@ const loginForm = $("loginForm");
 
 const registerForm = $("registerForm");
 
+// ==========================================
 // CREATE MY ACCOUNT SECTION
+// ==========================================
 
 const accountPanel = document.createElement("section");
 
@@ -1201,13 +1412,6 @@ accountPanel.innerHTML = `
 
   </div>
 
-  <h3 id="ordersTitle">My orders</h3>
-
-  <div
-    id="accountOrders"
-    style="margin:16px 0 24px;">
-  </div>
-
   <button
     type="button"
     class="auth-submit"
@@ -1219,9 +1423,46 @@ accountPanel.innerHTML = `
 
 registerForm.after(accountPanel);
 
+// ==========================================
 // UPDATE ACCOUNT INTERFACE
+// ==========================================
 
 function updateAuthUI() {
+
+  // MY ORDERS BUTTON
+
+  const ordersButton = $("ordersOpen");
+
+  if (ordersButton) {
+
+    ordersButton.hidden = !currentUser;
+
+    ordersButton.textContent = {
+      en: "My Orders",
+      pt: "Meus pedidos",
+      fr: "Mes commandes"
+    }[lang] || "My Orders";
+  }
+
+  // ADMIN BUTTON
+
+  const adminButton = $("adminOpen");
+
+  if (adminButton) {
+
+    adminButton.hidden = !(
+      currentUser &&
+      ["admin", "staff"].includes(currentUser.role)
+    );
+
+    adminButton.textContent = {
+      en: "Admin",
+      pt: "Administração",
+      fr: "Administration"
+    }[lang] || "Admin";
+  }
+
+  // ACCOUNT BUTTON AND TRANSLATIONS
 
   $("authOpen").textContent =
     currentUser ? at("account") : at("login");
@@ -1262,9 +1503,6 @@ function updateAuthUI() {
   $("accountTitle").textContent =
     at("account");
 
-  $("ordersTitle").textContent =
-    at("orders");
-
   $("accountLogout").textContent =
     at("logout");
 
@@ -1273,11 +1511,11 @@ function updateAuthUI() {
 
   $("accountEmail").textContent =
     currentUser?.email || "";
-
-  renderAccountOrders();
 }
 
+// ==========================================
 // SWITCH BETWEEN LOGIN, REGISTER AND ACCOUNT
+// ==========================================
 
 function showAuth(view) {
 
@@ -1297,195 +1535,9 @@ function showAuth(view) {
   }
 }
 
-// RENDER ORDER HISTORY
-
-function renderAccountOrders() {
-
-  const container = $("accountOrders");
-
-  if (ordersState === "loading") {
-
-    container.textContent = at("loading");
-
-    return;
-  }
-
-  if (ordersState === "error") {
-
-    container.textContent = at("error");
-
-    return;
-  }
-
-  if (!userOrders.length) {
-
-    container.innerHTML = `
-      <p style="color:var(--muted)">
-        ${at("noOrders")}
-      </p>
-    `;
-
-    return;
-  }
-
-  container.innerHTML = userOrders.map(order => {
-
-    const items = Array.isArray(order.items)
-      ? order.items
-      : [];
-
-    const total =
-      order.total_price ?? order.total;
-
-    return `
-      <div style="
-        border:1px solid var(--line);
-        border-radius:12px;
-        padding:14px;
-        margin-bottom:12px;
-        background:var(--bg);
-      ">
-
-        <strong>
-          ${at("order")} #${escapeHTML(order.id)}
-        </strong>
-
-        <p style="
-          color:var(--muted);
-          margin:8px 0;
-        ">
-
-          ${at("status")}:
-          ${escapeHTML(order.status)}
-
-        </p>
-
-        ${items.map(item => {
-
-          const dishName =
-            item.dish_name ||
-            item.dish?.name ||
-            item.name ||
-            MENU.find(
-              m => m.id == item.dish_id
-            )?.n ||
-            "";
-
-          return `
-            <p style="margin:4px 0;">
-              ${escapeHTML(dishName)}
-              × ${escapeHTML(item.quantity)}
-            </p>
-          `;
-
-        }).join("")}
-
-        ${
-          total != null &&
-          Number.isFinite(Number(total))
-            ? `<strong>${fmt(total)}</strong>`
-            : ""
-        }
-
-      </div>
-    `;
-
-  }).join("");
-}
-
-// LOAD ORDER HISTORY FROM BACKEND
-
-async function loadUserOrders() {
-
-  const token = localStorage.getItem(
-    "comida-access-token"
-  );
-
-  if (!token) return;
-
-  ordersState = "loading";
-
-  renderAccountOrders();
-
-  try {
-
-    const response = await fetch(`${API}/orders/`, {
-
-      method: "GET",
-
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-
-    if (
-      localStorage.getItem("comida-access-token") !== token
-    ) {
-      return;
-    }
-
-    if (
-      response.status === 401 ||
-      response.status === 422
-    ) {
-
-      logoutUser();
-
-      if (authModal.open) {
-
-        showAuth("login");
-
-        $("authMessage").textContent =
-          t("loginRequired");
-      }
-
-      return;
-    }
-
-    if (!response.ok) {
-
-      throw new Error("Could not load orders");
-    }
-
-    const data = await response.json();
-
-    if (
-      localStorage.getItem("comida-access-token") !== token
-    ) {
-      return;
-    }
-
-    if (Array.isArray(data)) {
-
-      userOrders = data;
-
-    } else if (Array.isArray(data.orders)) {
-
-      userOrders = data.orders;
-
-    } else {
-
-      throw new Error("Unexpected order response");
-    }
-
-    ordersState = "";
-
-  } catch (error) {
-
-    if (
-      localStorage.getItem("comida-access-token") === token
-    ) {
-
-      ordersState = "error";
-    }
-
-    console.error("Order history error:", error);
-  }
-
-  renderAccountOrders();
-}
-
+// ==========================================
 // HEADER LOGIN / MY ACCOUNT BUTTON
+// ==========================================
 
 $("authOpen").onclick = async () => {
 
@@ -1499,8 +1551,6 @@ $("authOpen").onclick = async () => {
 
     showAuth("account");
 
-    await loadUserOrders();
-
   } else {
 
     currentUser = null;
@@ -1509,14 +1559,18 @@ $("authOpen").onclick = async () => {
   }
 };
 
+// ==========================================
 // CLOSE ACCOUNT POPUP
+// ==========================================
 
 $("authClose").onclick = () => {
 
   authModal.close();
 };
 
+// ==========================================
 // SWITCH TO REGISTRATION
+// ==========================================
 
 $("showRegister").onclick = () => {
 
@@ -1526,7 +1580,9 @@ $("showRegister").onclick = () => {
   }
 };
 
+// ==========================================
 // SWITCH TO LOGIN
+// ==========================================
 
 $("showLogin").onclick = () => {
 
@@ -1536,7 +1592,9 @@ $("showLogin").onclick = () => {
   }
 };
 
+// ==========================================
 // REGISTRATION FORM
+// ==========================================
 
 registerForm.onsubmit = async event => {
 
@@ -1601,7 +1659,9 @@ registerForm.onsubmit = async event => {
   }
 };
 
+// ==========================================
 // LOGIN FORM
+// ==========================================
 
 loginForm.onsubmit = async event => {
 
@@ -1642,17 +1702,13 @@ loginForm.onsubmit = async event => {
 
     loginForm.reset();
 
-    userOrders = [];
-
-    ordersState = "loading";
-
     updateAuthUI();
+
+    // Close login popup after successful login
 
     if (authModal.open) {
 
-      showAuth("account");
-
-      await loadUserOrders();
+      authModal.close();
     }
 
     toast(at("success"));
@@ -1680,7 +1736,9 @@ loginForm.onsubmit = async event => {
   }
 };
 
+// ==========================================
 // LOGOUT BUTTON
+// ==========================================
 
 $("accountLogout").onclick = () => {
 
@@ -1695,7 +1753,9 @@ $("accountLogout").onclick = () => {
   toast(at("loggedOut"));
 };
 
+// ==========================================
 // RESTORE LOGIN AFTER REFRESH
+// ==========================================
 
 async function restoreSession() {
 
@@ -1732,7 +1792,9 @@ async function restoreSession() {
   }
 }
 
+// ==========================================
 // INITIALIZE WEBSITE
+// ==========================================
 
 applyLang();
 
