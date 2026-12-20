@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+  <meta charset="utf-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <title>Comida – Brazilian kitchen & shop</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<header>
+
+  <div class="wrap bar">
+
+    <a class="logo" href="#top">
+      <i></i>Comida
+    </a>
+
+    <nav>
+
+      <span class="links">
+
+        <a href="#menu" data-i18n="nm">
+          Menu
+        </a>
+
+        <a href="#contact" data-i18n="nc">
+          Contact
+        </a>
+
+        <a href="#story" data-i18n="ns">
+          Our story
+        </a>
+
+      </span>
+
+      <!-- LANGUAGE SELECTOR -->
+
+      <select id="lang"
+              aria-label="Language"
+              data-i18n-al="al_lang"
+              hidden>
+
+        <option value="en">English</option>
+        <option value="pt">Português</option>
+        <option value="fr">Français</option>
+
+      </select>
+
+      <div class="langsw" id="langsw">
+
+        <button type="button"
+                class="langbtn"
+                id="langbtn"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Language"
+                data-i18n-al="al_lang">
+
+          <span class="fl" id="langflag"></span>
+
+          <b id="langcode">EN</b>
+
+          <svg class="car"
+               viewBox="0 0 10 6"
+               aria-hidden="true">
+
+            <path d="M1 1l4 4 4-4"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  fill="none"/>
+
+          </svg>
+
+        </button>
+
+        <ul class="langlist"
+            id="langlist"
+            role="listbox">
+
+          <!-- ENGLISH -->
+
+          <li role="option" data-l="en">
+
+            <span class="fl">
+
+              <svg viewBox="0 0 60 40"
+                   aria-hidden="true">
+
+                <rect width="60"
+                      height="40"
+                      fill="#012169"/>
+
+                <path d="M0 0L60 40M60 0L0 40"
+                      stroke="#fff"
+                      stroke-width="8"/>
+
+                <path d="M0 0L60 40M60 0L0 40"
+                      stroke="#C8102E"
+                      stroke-width="3"/>
+
+                <path d="M30 0V40M0 20H60"
+                      stroke="#fff"
+                      stroke-width="13"/>
+
+                <path d="M30 0V40M0 20H60"
+                      stroke="#C8102E"
+                      stroke-width="8"/>
+
+              </svg>
+
+            </span>
+
+            <b>EN</b>
+
+            <small>English</small>
+
+          </li>
+
+          <!-- PORTUGUESE -->
+
+          <li role="option" data-l="pt">
+
+            <span class="fl">
+
+              <svg viewBox="0 0 60 40"
+                   aria-hidden="true">
+
+                <rect width="60"
+                      height="40"
+                      fill="#009C3B"/>
+
+                <path d="M30 5L55 20L30 35L5 20Z"
+                      fill="#FFDF00"/>
+
+                <circle cx="30"
+                        cy="20"
+                        r="8"
+                        fill="#002776"/>
+
+                <path d="M22.5 18.5Q30 16 37.5 21.5"
+                      stroke="#fff"
+                      stroke-width="1.6"
+                      fill="none"/>
+
+              </svg>
+
+            </span>
+
+            <b>PT</b>
+
+            <small>Português</small>
+
+          </li>
+
+          <!-- FRENCH -->
+
+          <li role="option" data-l="fr">
+
+            <span class="fl">
+
+              <svg viewBox="0 0 60 40"
+                   aria-hidden="true">
+
+                <rect width="20"
+                      height="40"
+                      fill="#0055A4"/>
+
+                <rect x="20"
+                      width="20"
+                      height="40"
+                      fill="#fff"/>
+
+                <rect x="40"
+                      width="20"
+                      height="40"
+                      fill="#EF4135"/>
+
+              </svg>
+
+            </span>
+
+            <b>FR</b>
+
+            <small>Français</small>
+
+          </li>
+
+        </ul>
+
+      </div>
+        <!-- MY ORDERS BUTTON -->
+        <a href="orders.html" class="ordersbtn" id="ordersOpen" hidden>
+          My Orders
+        </a>
+
+        <a href="admin.html" class="adminbtn" id="adminOpen" hidden>
+            Admin
+        </a>
+      <!-- LOGIN / MY ACCOUNT BUTTON -->
+
+      <button class="authbtn"
+              id="authOpen"
+              type="button">
+
+        Log in
+
+      </button>
+
+      <!-- CART BUTTON -->
+
+      <button class="cartbtn"
+              id="open"
+              type="button"
+              aria-label="Open cart"
+              data-i18n-al="al_cart">
+
+        <svg class="cartico"
+             viewBox="0 0 24 24"
+             aria-hidden="true">
+
+          <path d="M1 2h3.5l2.6 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.5L21.5 6H5.8"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"/>
+
+          <circle cx="9.5"
+                  cy="20"
+                  r="1.8"
+                  fill="currentColor"/>
+
+          <circle cx="17.5"
+                  cy="20"
+                  r="1.8"
+                  fill="currentColor"/>
+
+        </svg>
+
+        <b id="count">0</b>
+
+      </button>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<!-- MAIN CONTENT -->
+
+<main id="top">
+
+  <!-- HERO SECTION -->
+
+  <section class="hero">
+
+    <div class="wrap">
+
+      <div>
+
+        <h1 data-i18n="h1">
+          Sabor do Brasil, at your table.
+        </h1>
+
+        <p data-i18n="hp">
+          Slow-cooked feijoada, fresh moqueca and warm
+          pão de queijo. Order for pickup or delivery.
+        </p>
+
+        <a class="btn"
+           href="#menu"
+           data-i18n="order">
+
+          Order now
+
+        </a>
+
+        <a class="btn ghost"
+           href="#story"
+           data-i18n="ns">
+
+          Our story
+
+        </a>
+
+      </div>
+
+      <!-- RESTAURANT CAROUSEL -->
+
+      <div class="show"
+           id="show"
+           role="region"
+           aria-roledescription="carousel"
+           aria-label="Inside Comida">
+
+        <div class="frame">
+
+          <!-- RESTAURANT PHOTO 1 -->
+
+          <figure class="sl on">
+
+            <img src="./images/restaurant1.jpg"
+                 alt="The main dining hall at Comida"
+                 loading="eager">
+
+            <figcaption data-i18n="cap1">
+
+              The main dining hall
+
+            </figcaption>
+
+          </figure>
+
+          <!-- RESTAURANT PHOTO 2 -->
+
+          <figure class="sl">
+
+            <img src="./images/restaurant2.jpg"
+                 alt="Under the chandeliers at Comida"
+                 loading="eager">
+
+            <figcaption data-i18n="cap2">
+
+              Under the chandeliers
+
+            </figcaption>
+
+          </figure>
+
+          <!-- RESTAURANT PHOTO 3 -->
+
+          <figure class="sl">
+
+            <img src="./images/restaurant3.jpg"
+                 alt="The red room at Comida"
+                 loading="eager">
+
+            <figcaption data-i18n="cap3">
+
+              The red room
+
+            </figcaption>
+
+          </figure>
+
+          <!-- PREVIOUS SLIDE -->
+
+          <button class="nv pv"
+                  id="pv"
+                  type="button"
+                  aria-label="Previous photo">
+
+            &#8249;
+
+          </button>
+
+          <!-- NEXT SLIDE -->
+
+          <button class="nv nx"
+                  id="nx"
+                  type="button"
+                  aria-label="Next photo">
+
+            &#8250;
+
+          </button>
+
+          <!-- SLIDER DOTS -->
+
+          <div class="dots" id="dots"></div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- INFORMATION STRIP -->
+
+  <div class="strip">
+
+    <div class="wrap">
+
+      <span data-i18n="s1">
+
+        Free delivery over R$ 120
+
+      </span>
+
+      <span data-i18n="s2">
+
+        Cooked fresh daily
+
+      </span>
+
+      <span data-i18n="s3">
+
+        Open 11:00 – 23:00
+
+      </span>
+
+    </div>
+
+  </div>
+
+  <!-- MENU SECTION -->
+
+  <section class="menu" id="menu">
+
+    <div class="wrap">
+
+      <h2 data-i18n="mt">
+
+        Today's menu
+
+      </h2>
+
+      <p class="sub" data-i18n="ms">
+
+        Classic dishes from across Brazil.
+        Add to your cart and check out in a minute.
+
+      </p>
+
+      <!-- MENU CATEGORIES -->
+
+      <div class="tabs"
+           id="tabs"
+           role="group"
+           aria-label="Filter by category">
+
+      </div>
+
+      <!-- DISHES LOADED FROM BACKEND -->
+
+      <div class="grid" id="grid"></div>
+
+    </div>
+
+  </section>
+
+  <!-- CONTACT SECTION -->
+
+  <section class="contact" id="contact">
+
+    <div class="wrap">
+
+      <div>
+
+        <h2 data-i18n="ch">
+
+          Contact Comida
+
+        </h2>
+
+        <ul class="cl">
+
+          <!-- PHONE -->
+
+          <li>
+
+            <b data-i18n="cc">
+
+              Call center
+
+            </b>
+
+            <a href="tel:+551140020148">
+
+              +55 11 4002-0148
+
+            </a>
+
+            <small data-i18n="cc_s">
+
+              Orders and questions, daily 09:00–23:00
+
+            </small>
+
+          </li>
+
+          <!-- EMAIL -->
+
+          <li>
+
+            <b data-i18n="em">
+
+              Email
+
+            </b>
+
+            <a href="mailto:ola@comida.example">
+
+              ola@comida.example
+
+            </a>
+
+            <small data-i18n="em_s">
+
+              We reply within one business day
+
+            </small>
+
+          </li>
+
+          <!-- RESTAURANT ADDRESS -->
+
+          <li>
+
+            <b data-i18n="rs">
+
+              Restaurant
+
+            </b>
+
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=Rua+das+Flores+120+Sao+Paulo"
+               target="_blank"
+               rel="noopener">
+
+              Rua das Flores 120, São Paulo
+
+            </a>
+
+            <small data-i18n="rs_s">
+
+              Open daily 11:00–23:00
+
+            </small>
+
+          </li>
+
+        </ul>
+
+        <!-- CONTACT FORM -->
+
+        <div class="msg">
+
+          <h3 data-i18n="mh">
+
+            Send us a message
+
+          </h3>
+
+          <input id="mn"
+                 type="text"
+                 placeholder="Your name"
+                 data-i18n-ph="ph_n"
+                 aria-label="Your name"
+                 data-i18n-al="ph_n">
+
+          <input id="me"
+                 type="email"
+                 placeholder="Your email"
+                 data-i18n-ph="ph_e"
+                 aria-label="Your email"
+                 data-i18n-al="ph_e">
+
+          <textarea id="mm"
+                    rows="4"
+                    placeholder="How can we help?"
+                    data-i18n-ph="ph_m"
+                    aria-label="Message"
+                    data-i18n-al="ph_m"></textarea>
+
+          <button class="btn"
+                  id="send"
+                  type="button"
+                  data-i18n="send">
+
+            Send message
+
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- GOOGLE MAP -->
+
+      <div class="map">
+
+        <iframe
+          src="https://www.google.com/maps?q=Rua+das+Flores+120,+Sao+Paulo&amp;output=embed"
+          title="Restaurant location"
+          width="100%"
+          height="330"
+          style="border:0; border-radius:16px;"
+          allowfullscreen
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade">
+
+        </iframe>
+
+        <div class="go">
+
+          <span>
+
+            Rua das Flores 120, São Paulo
+
+          </span>
+
+          <a class="btn"
+             href="https://www.google.com/maps/search/?api=1&amp;query=Rua+das+Flores+120+Sao+Paulo"
+             target="_blank"
+             rel="noopener"
+             data-i18n="gm">
+
+            Open in Google Maps
+
+          </a>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- OUR STORY SECTION -->
+
+  <section class="story" id="story">
+
+    <div class="wrap">
+
+      <h2 data-i18n="st_h">
+
+        Food made the way<br>
+        Brazilian families cook it.
+
+      </h2>
+
+      <div>
+
+        <p data-i18n="st_p1">
+
+          Comida started as a Sunday table:
+          black beans simmering since morning,
+          cousins arguing over the last coxinha.
+
+        </p>
+
+        <p data-i18n="st_p2">
+
+          We cook in small batches with ingredients
+          from Brazilian growers and local farms,
+          and we pack everything to arrive hot.
+
+        </p>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+
+<footer>
+
+  <div class="wrap">
+
+    © 2026 Comida · Rua das Flores 120 · Obrigado!
+
+  </div>
+
+</footer>
+
+<!-- SHOPPING CART BACKGROUND -->
+
+<div class="scrim" id="scrim"></div>
+
+<!-- SHOPPING CART DRAWER -->
+
+<aside class="drawer"
+       id="drawer"
+       aria-label="Your cart">
+
+  <div class="dh">
+
+    <h2 data-i18n="cart_h">
+
+      Your cart
+
+    </h2>
+
+    <button class="x"
+            id="close"
+            type="button"
+            aria-label="Close cart"
+            data-i18n-al="al_close">
+
+      &times;
+
+    </button>
+
+  </div>
+
+  <!-- CART ITEMS -->
+
+  <div class="items" id="items"></div>
+
+  <!-- CART TOTAL AND CHECKOUT -->
+
+  <div class="df">
+
+    <div class="tot">
+
+      <span data-i18n="total">
+
+        Total
+
+      </span>
+
+      <span id="total">
+
+        R$ 0,00
+
+      </span>
+
+    </div>
+
+    <button class="btn"
+            id="checkout"
+            type="button"
+            data-i18n="checkout"
+            disabled>
+
+      Place order
+
+    </button>
+
+  </div>
+
+</aside>
+
+<!-- NOTIFICATIONS -->
+
+<div class="toast"
+     id="toast"
+     role="status">
+
+</div>
+
+<!-- LOGIN, REGISTRATION AND ACCOUNT POPUP -->
+
+<dialog class="auth-modal"
+        id="authModal"
+        aria-label="Account">
+
+  <div class="auth-box">
+
+    <!-- CLOSE POPUP -->
+
+    <button class="auth-close"
+            id="authClose"
+            type="button"
+            aria-label="Close">
+
+      &times;
+
+    </button>
+
+    <!-- LOGIN FORM -->
+
+    <form id="loginForm">
+
+      <h2 id="loginTitle">
+
+        Welcome back
+
+      </h2>
+
+      <!-- LOGIN EMAIL -->
+
+      <label id="loginEmailLabel"
+             for="loginEmail">
+
+        Email
+
+      </label>
+
+      <input type="email"
+             id="loginEmail"
+             name="email"
+             autocomplete="email"
+             required>
+
+      <!-- LOGIN PASSWORD -->
+
+      <label id="loginPasswordLabel"
+             for="loginPassword">
+
+        Password
+
+      </label>
+
+      <input type="password"
+             id="loginPassword"
+             name="password"
+             autocomplete="current-password"
+             required>
+
+      <!-- LOGIN SUBMIT BUTTON -->
+
+      <button class="auth-submit"
+              id="loginSubmit"
+              type="submit">
+
+        Log in
+
+      </button>
+
+      <!-- SWITCH TO REGISTER -->
+
+      <button class="auth-switch"
+              id="showRegister"
+              type="button">
+
+        Don't have an account? Register
+
+      </button>
+
+    </form>
+
+    <!-- REGISTRATION FORM -->
+
+    <form id="registerForm" hidden>
+
+      <h2 id="registerTitle">
+
+        Create an account
+
+      </h2>
+
+      <!-- FULL NAME -->
+
+      <label id="registerNameLabel"
+             for="registerName">
+
+        Full name
+
+      </label>
+
+      <input type="text"
+             id="registerName"
+             name="name"
+             autocomplete="name"
+             required>
+
+      <!-- REGISTRATION EMAIL -->
+
+      <label id="registerEmailLabel"
+             for="registerEmail">
+
+        Email
+
+      </label>
+
+      <input type="email"
+             id="registerEmail"
+             name="email"
+             autocomplete="email"
+             required>
+
+      <!-- REGISTRATION PASSWORD -->
+
+      <label id="registerPasswordLabel"
+             for="registerPassword">
+
+        Password
+
+      </label>
+
+      <input type="password"
+             id="registerPassword"
+             name="password"
+             autocomplete="new-password"
+             minlength="8"
+             required>
+
+      <!-- REGISTER SUBMIT BUTTON -->
+
+      <button class="auth-submit"
+              id="registerSubmit"
+              type="submit">
+
+        Create account
+
+      </button>
+
+      <!-- SWITCH TO LOGIN -->
+
+      <button class="auth-switch"
+              id="showLogin"
+              type="button">
+
+        Already have an account? Log in
+
+      </button>
+
+    </form>
+
+    <!-- MY ACCOUNT IS CREATED BY JAVASCRIPT -->
+
+    <!-- AUTHENTICATION MESSAGES -->
+
+    <p id="authMessage" role="status"></p>
+
+  </div>
+
+</dialog>
+
+<!-- JAVASCRIPT -->
+
+<script src="script.js"></script>
+
+</body>
+
+</html>
