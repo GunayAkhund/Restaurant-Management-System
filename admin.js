@@ -2,7 +2,7 @@
 // API CONFIGURATION
 // ========================================
 
-const API = "http://127.0.0.1:5000/api";
+const API = "https://restaurant-management-system-v4si.onrender.com/api";
 
 const TOKEN_KEY = "comida-access-token";
 
