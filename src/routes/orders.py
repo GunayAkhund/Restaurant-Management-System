@@ -24,7 +24,11 @@ def create_order():
         return jsonify({"error": "Request body is required"}), 400
 
     items_data = data.get("items")
-    order_type = data.get("order_type", "").strip().lower()
+    order_type = data.get("order_type")
+    if not isinstance(order_type, str):
+        return jsonify({"error": "Order type must be text"}), 400
+    
+    order_type = order_type.strip().lower()
 
     if not isinstance(items_data, list) or not items_data:
         return jsonify({"error": "Order must contain at least one item"}), 400

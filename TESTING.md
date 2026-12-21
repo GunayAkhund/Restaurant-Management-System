@@ -62,24 +62,25 @@ other outside site. So the tests never touch the real data.
 
 ## Latest results
 
-- API + migrations: **144 passed, 2 expected failures (known bugs), 0 failed**, about 4 seconds
+- API + migrations: **152 passed, 1 expected failure (open bug 3), 0 failed**, about 4 seconds
 - Browser tests: **24 passed**, about 10 seconds
 - **Coverage: 97 %** of `src/`
 - Load test (20 users, local server): **0 failures**; menu requests 95 % under 70 ms, login/register about 250 ms (password hashing is slow on purpose)
 
 ## Bugs found
 
-These tests are marked `xfail(strict=True)`. They document the bug and will
+Open bugs are tests marked `xfail(strict=True)`. They document the bug and
 start **failing on purpose** once the bug is fixed, as a reminder to remove the
-marker.
+marker and turn the test into a normal test.
 
-| # | Endpoint | Steps | Expected | Actual |
-|---|---|---|---|---|
-| 1 | `POST /api/auth/register` | send `"name": 12345` (any non-string for name, email or password) | 400 with an error message | **500 Internal Server Error** (`.strip()` on an int) |
-| 2 | `POST /api/orders/` | send `"order_type": 1` | 400 "Order type must be pickup or delivery" | **500 Internal Server Error** |
+| # | Endpoint | Steps | Expected | Actual | Status |
+|---|---|---|---|---|---|
+| 1 | `POST /api/auth/register`, `POST /api/auth/login` | send a number instead of text, e.g. `"name": 12345` | 400 with an error message | 500 Internal Server Error | ✅ **Fixed** on the `integration` branch (commit d2620ba), re-tested 21 Dec 2026 |
+| 2 | `POST /api/orders/` | send `"order_type": 1` | 400 with an error message | 500 Internal Server Error | ✅ **Fixed** on the `integration` branch (commit d2620ba), re-tested 21 Dec 2026 |
+| 3 | `POST /api/auth/register` then `POST /api/auth/login` | register with password `"  Password123  "` (spaces at the start or end), then log in with the same password | login works | **401 Invalid email or password**: register removes the spaces before saving, login doesn't | ❌ **Open**, introduced by the fix for bug 1 |
 
-Same pattern also affects `POST /api/auth/login` with a non-string email.
-Suggested fix for backend: check `isinstance(value, str)` before calling `.strip()`.
+Suggested fix for bug 3: in `src/routes/auth.py`, `register()`, delete the
+line `password = password.strip()` (passwords should be saved exactly as typed).
 
 ## Other observations (not failing tests)
 

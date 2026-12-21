@@ -115,10 +115,11 @@ def test_failed_order_is_not_saved(client, customer_headers, menu):
     assert response.json["orders"] == []
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: non-string order_type crashes with 500 (calls .strip() on an int)")
-def test_place_order_non_string_order_type_returns_400(client, customer_headers, menu):
+# Bug #2 (fixed): a number as order_type used to crash the server with 500.
+@pytest.mark.parametrize("order_type", [1, None, ["pickup"]])
+def test_place_order_non_string_order_type_returns_400(client, customer_headers, menu, order_type):
     response = place_order(
-        client, customer_headers, [{"dish_id": menu["feijoada"].id, "quantity": 1}], 1
+        client, customer_headers, [{"dish_id": menu["feijoada"].id, "quantity": 1}], order_type
     )
 
     assert response.status_code == 400
