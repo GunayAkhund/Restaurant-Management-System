@@ -9,3 +9,4 @@ instance/
 .coverage
 coverage.xml
 test-results.xml
+test-results/

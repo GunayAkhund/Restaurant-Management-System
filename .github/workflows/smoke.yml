@@ -1,8 +1,17 @@
-# Check the LIVE site on Render after a deploy or a rollback.
-# Run it from GitHub: Actions tab -> "Live smoke test" -> "Run workflow".
+# Check the LIVE site on Render automatically.
+# Runs:
+#  - after every push to the "deployment" branch (Render deploys from it):
+#    waits for Render to finish building, then tests the live site
+#  - every 6 hours, as an extra health check next to UptimeRobot
+#  - by hand: Actions tab -> "Live smoke test" -> "Run workflow"
+#    (use this after a rollback on Render)
 name: Live smoke test
 
 on:
+  push:
+    branches: [ "deployment" ]
+  schedule:
+    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       base_url:
@@ -16,6 +25,9 @@ permissions:
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: ${{ inputs.base_url || 'https://restaurant-management-system-v4si.onrender.com' }}
 
     steps:
       - name: Checkout code
@@ -29,7 +41,15 @@ jobs:
       - name: Install pytest
         run: pip install pytest
 
-      - name: Run smoke tests against the live site
-        env:
-          BASE_URL: ${{ inputs.base_url }}
-        run: pytest smoke_tests -v
+      - name: Wait for Render to deploy the new version
+        if: github.event_name == 'push'
+        run: sleep 420   # Render needs a few minutes to build the Docker image
+
+      - name: Run smoke tests against the live site (up to 3 tries)
+        run: |
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt"
+            if pytest smoke_tests -v; then exit 0; fi
+            sleep 60
+          done
+          exit 1
