@@ -6,3 +6,6 @@ __pycache__/
 instance/
 instance/
 *.db
+.coverage
+coverage.xml
+test-results.xml
