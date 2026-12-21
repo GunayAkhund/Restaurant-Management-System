@@ -5,6 +5,7 @@ __pycache__/
 .env
 instance/
 instance/
-*.db.coverage
+*.db
+.coverage
 coverage.xml
 test-results.xml
