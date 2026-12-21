@@ -82,11 +82,34 @@ def test_register_empty_body_returns_400(client):
     assert response.status_code == 400
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: non-string name crashes with 500 (calls .strip() on an int)")
-def test_register_non_string_name_returns_400(client):
-    response = register(client, name=12345)
+# Bug #1 (fixed): non-text values used to crash the server with 500.
+@pytest.mark.parametrize("field", ["name", "email", "password"])
+def test_register_non_string_field_returns_400(client, field):
+    response = register(client, **{field: 12345678})
 
     assert response.status_code == 400
+    assert "must be text" in response.json["error"]
+
+
+@pytest.mark.parametrize("field", ["email", "password"])
+def test_login_non_string_field_returns_400(client, customer, field):
+    payload = {"email": customer.email, "password": "Password123"}
+    payload[field] = 12345678
+
+    response = client.post(LOGIN_URL, json=payload)
+
+    assert response.status_code == 400
+
+
+@pytest.mark.xfail(strict=True, reason="BUG #3: register strips spaces from the password but login does not, so the user can't log in")
+def test_password_with_spaces_can_log_in(client):
+    register(client, password="  Password123  ")
+
+    response = client.post(
+        LOGIN_URL, json={"email": "jane@example.com", "password": "  Password123  "}
+    )
+
+    assert response.status_code == 200
 
 
 # ---------- login ----------
