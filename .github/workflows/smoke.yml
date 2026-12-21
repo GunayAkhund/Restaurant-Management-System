@@ -1,0 +1,35 @@
+# Check the LIVE site on Render after a deploy or a rollback.
+# Run it from GitHub: Actions tab -> "Live smoke test" -> "Run workflow".
+name: Live smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL to test"
+        required: true
+        default: "https://restaurant-management-system-v4si.onrender.com"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pytest
+        run: pip install pytest
+
+      - name: Run smoke tests against the live site
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: pytest smoke_tests -v
