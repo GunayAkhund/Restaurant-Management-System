@@ -21,9 +21,18 @@ def register():
     if not data:
         return jsonify({"error": "Request body is required"}), 400
 
-    name = data.get("name", "").strip()
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "")
+    name = data.get("name")
+    email = data.get("email")
+    password = data.get("password")
+    if not isinstance(name, str):
+        return jsonify({"error": "Name must be text"}), 400
+    if not isinstance(email, str):
+        return jsonify({"error": "Email must be text"}), 400
+    if not isinstance(password, str):
+        return jsonify({"error": "Password must be text"}), 400
+    name = name.strip()
+    email = email.strip().lower()
+    password = password.strip()
 
     if not name or not email or not password:
         return jsonify({"error": "All fields are required"}), 400
@@ -65,8 +74,14 @@ def login():
     if not data:
         return jsonify({"error": "Request body is required"}), 400
 
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "")
+    email = data.get("email")
+    password = data.get("password")
+    if not isinstance(email, str):
+        return jsonify({"error": "Email must be text"}), 400
+    if not isinstance(password, str):
+        return jsonify({"error": "Password must be text"}), 400
+    
+    email = email.strip().lower()
 
     if not email or not password:
         return jsonify({"error": "Email and password are required"}), 400
