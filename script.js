@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://127.0.0.1:5000";
+const API_BASE_URL = "https://restaurant-management-system-v4si.onrender.com";
 const API = `${API_BASE_URL}/api`;
 const WHATSAPP_NUMBER = "994500000000";
 
