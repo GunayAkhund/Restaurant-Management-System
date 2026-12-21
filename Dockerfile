@@ -11,4 +11,6 @@ COPY . .
 ENV PORT=5000
 EXPOSE 5000
 
-CMD sh -c "gunicorn -w 2 -b 0.0.0.0:${PORT} 'src.app:create_app()'"
+ENV FLASK_APP="src.app:create_app()"
+
+CMD ["sh", "-c", "flask db upgrade && python seed_menu.py && gunicorn --bind 0.0.0.0:${PORT:-5000} 'src.app:create_app()'"]
