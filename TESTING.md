@@ -62,27 +62,33 @@ other outside site. So the tests never touch the real data.
 
 ## Latest results
 
-- API + migrations: **152 passed, 1 expected failure (open bug 3), 0 failed**, about 4 seconds
+- API + migrations: **154 passed, 0 failed**, about 4 seconds
 - Browser tests: **24 passed**, about 10 seconds
 - **Coverage: 97 %** of `src/`
 - Load test (20 users, local server): **0 failures**; menu requests 95 % under 70 ms, login/register about 250 ms (password hashing is slow on purpose)
 
 ## Bugs found
 
-Open bugs are tests marked `xfail(strict=True)`. They document the bug and
-start **failing on purpose** once the bug is fixed, as a reminder to remove the
-marker and turn the test into a normal test.
+When a new bug is found, its test is marked `xfail(strict=True)`. It documents
+the bug and starts **failing on purpose** once the bug is fixed, as a reminder
+to remove the marker and turn it into a normal test.
 
 | # | Endpoint | Steps | Expected | Actual | Status |
 |---|---|---|---|---|---|
 | 1 | `POST /api/auth/register`, `POST /api/auth/login` | send a number instead of text, e.g. `"name": 12345` | 400 with an error message | 500 Internal Server Error | ✅ **Fixed** on the `integration` branch (commit d2620ba), re-tested 21 Dec 2026 |
 | 2 | `POST /api/orders/` | send `"order_type": 1` | 400 with an error message | 500 Internal Server Error | ✅ **Fixed** on the `integration` branch (commit d2620ba), re-tested 21 Dec 2026 |
-| 3 | `POST /api/auth/register` then `POST /api/auth/login` | register with password `"  Password123  "` (spaces at the start or end), then log in with the same password | login works | **401 Invalid email or password**: register removes the spaces before saving, login doesn't | ❌ **Open**, introduced by the fix for bug 1 |
+| 3 | `POST /api/auth/register` then `POST /api/auth/login` | register with password `"  Password123  "` (spaces at the start or end), then log in with the same password | login works | **401 Invalid email or password**: register removes the spaces before saving, login doesn't | ✅ **Fixed** on the `integration` branch (commit 19c56e5), re-tested 21 Dec 2026 |
+| 4 | `Dockerfile` + `seed_users.py` (live site) | read `seed_users.py` on GitHub, log in on the live site as `admin@sabore.test` | no passwords in the public repo | the live container created an admin account whose password was public in the repo | ✅ **Fixed** in PR 25, re-tested 22 Dec 2026 (passwords now come from `SEED_*_PASSWORD` environment variables). Regression test: `tests/test_security.py` |
 
-Suggested fix for bug 3: in `src/routes/auth.py`, `register()`, delete the
-line `password = password.strip()` (passwords should be saved exactly as typed).
+Bugs 1–4 are fixed and now have normal tests, so if one comes back, CI turns red.
 
 ## Other observations (not failing tests)
+
+- **Security check for the deployment teammate:** if `JWT_SECRET_KEY` is not
+  set on Render, `src/config.py` falls back to the public default
+  `dev-jwt-secret-key`. Anyone who reads the repo could then create a valid
+  admin login token. Please confirm a long random `JWT_SECRET_KEY` and
+  `SECRET_KEY` are set in Render → Environment.
 
 - `requirements.txt` is saved as UTF-16. pip copes with it, but many tools
   (Dependabot, some editors, `grep`) don't. Re-saving it as UTF-8 is recommended.

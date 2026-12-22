@@ -32,7 +32,7 @@ def register():
         return jsonify({"error": "Password must be text"}), 400
     name = name.strip()
     email = email.strip().lower()
-    password = password.strip()
+
 
     if not name or not email or not password:
         return jsonify({"error": "All fields are required"}), 400

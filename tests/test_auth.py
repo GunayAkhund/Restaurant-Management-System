@@ -101,7 +101,7 @@ def test_login_non_string_field_returns_400(client, customer, field):
     assert response.status_code == 400
 
 
-@pytest.mark.xfail(strict=True, reason="BUG #3: register strips spaces from the password but login does not, so the user can't log in")
+# Bug #3 (fixed): passwords with spaces at the start/end must work for login too.
 def test_password_with_spaces_can_log_in(client):
     register(client, password="  Password123  ")
 
