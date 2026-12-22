@@ -40,7 +40,7 @@ def create_app():
     @app.route("/health", methods=["GET"])
     def health():
         return jsonify({
-            "status": "healthy", "version": "v2"
+            "status": "healthy"
         }), 200
 
     return app
