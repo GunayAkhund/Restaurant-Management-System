@@ -8,7 +8,7 @@ COMIDA is a restaurant management system designed to simplify restaurant operati
 
 - **Günay Akhundova** — Backend Development
 - **Telman Yusubov** — Frontend Development
-- **Issam Mohammad Baqir** — Testing
+- **Isa Mohammad Baqir** — Testing
 - **Tunar Abbaszada** — DevOps and Deployment
 
 ## Project Video
